@@ -119,7 +119,9 @@ function createDefaultData() {
     ],
     completedTasks: [],
     theme: "light",
-    notifications: true
+    notifications: true,
+    /* No work group until one is created on the Co-workers page. */
+    group: null
   };
 }
 
@@ -173,6 +175,11 @@ function loadData() {
 
     if (saved.notifications !== undefined) {
       result.notifications = saved.notifications;
+    }
+
+    /* The saved work group wins when one exists. */
+    if (saved.group !== undefined) {
+      result.group = saved.group;
     }
 
     return result;
@@ -944,6 +951,7 @@ function renderPage(page) {
     updates: renderUpdates,
     saved: renderSaved,
     resources: renderResources,
+    group: renderWorkgroup,
     profile: renderProfile,
     settings: renderSettings,
     messages: renderMessages,
@@ -1014,6 +1022,10 @@ function openEventModal(date, eventId) {
 
   modalEyebrow.textContent = isEditing ? "EDIT EVENT" : "CALENDAR";
   modalTitle.textContent = isEditing ? "Edit event" : "Add calendar event";
+
+  /* The Save button is reused by other popups (such as joining a work group),
+     so its label is set again every time this one opens. */
+  modalSave.textContent = isEditing ? "Save changes" : "Save event";
 
   const titleValue = isEditing ? eventToEdit.title : "";
   const dateValue = isEditing ? eventToEdit.date : date;

@@ -51,6 +51,9 @@
           <button class="sidebar-link" type="button" data-page="updates">
             <span class="nav-icon" aria-hidden="true">✷</span> Updates
           </button>
+          <button class="sidebar-link" type="button" data-page="group">
+            <span class="nav-icon" aria-hidden="true">👥</span> Co-workers
+          </button>
           <button class="sidebar-link" type="button" data-page="saved">
             <span class="nav-icon" aria-hidden="true">☆</span> Saved items
           </button>
@@ -125,7 +128,9 @@
   <!-- TOAST: the brief corner note app.js uses for confirmations. -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <!-- Builds the pages, wires the buttons and starts on the Overview. -->
+  <!-- The work group page (Co-workers) is defined first so app.js can route
+       to it, then app.js builds the pages and starts on the Overview. -->
+  <script src="workgroup.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

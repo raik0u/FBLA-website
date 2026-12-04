@@ -46,6 +46,7 @@
    16. Visibility helpers
    17. Responsive
    18. Auth pages
+   19. Work group
 
    Brand colors: charcoal #363636 · navy #242f40 · gold #cca43b
    Light gray #e5e5e5 · white #ffffff
@@ -109,7 +110,7 @@
    ========================================================================== */
 
 [data-theme="dark"] {
-  --color-page: #242f40;
+  --color-page: #000000;
   --color-surface: #363636;
   --color-surface-muted: #41464e;
   --color-text: #ffffff;
@@ -567,7 +568,8 @@ a {
 }
 
 /* A gradient is a smooth blend between two colors, not a flat fill; this one
-   goes from white to a warm off-white, giving the welcome panel a little depth. */
+   goes from the card surface to the muted surface, giving the welcome panel a
+   little depth. Both colors come from section 1, so dark mode follows along. */
 .welcome-panel {
   display: flex;
   min-height: 215px;
@@ -577,7 +579,7 @@ a {
   padding: 26px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, #ffffff 0%, #f2f0e9 100%);
+  background: linear-gradient(135deg, var(--color-surface) 0%, var(--color-surface-muted) 100%);
 }
 
 .welcome-panel h2 {
@@ -1424,4 +1426,154 @@ a {
   .auth-card {
     border-radius: 15px;
   }
+}
+
+/* ==========================================================================
+   19. Work group
+   The Co-workers page: the group banner, role labels, member filter chips,
+   the invite link row and the group message thread. Like every other
+   dashboard section, these rules use the tokens from section 1, so dark mode
+   needs no extra work.
+   ========================================================================== */
+
+/* The name-and-role strip at the top of the group page. */
+.group-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+.group-banner h2 {
+  margin: 0 0 3px;
+}
+
+.group-banner p {
+  margin: 0;
+}
+
+/* A role label: "Group admin" or "Worker". The admin version borrows the
+   brand gold so the person in charge stands out at a glance. */
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.role-pill.is-admin {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 18%, var(--color-surface));
+}
+
+.role-pill.is-worker {
+  color: var(--color-muted);
+}
+
+/* The row of member names above the shared calendar. */
+.member-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.chip {
+  padding: 7px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.chip:hover {
+  background: var(--color-surface-muted);
+}
+
+.chip.is-active {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 16%, var(--color-surface));
+}
+
+/* The read-only invite link sitting beside its Copy button. */
+.invite-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.invite-row .input {
+  flex: 1 1 260px;
+}
+
+/* The scrollable message area. It stops growing after a few messages so a
+   long conversation does not push the page down for ever. */
+.group-chat {
+  display: grid;
+  gap: 14px;
+  max-height: 380px;
+  overflow-y: auto;
+  padding: 4px 2px 14px;
+}
+
+/* One message: name, time and the bubble below it. Your own messages sit on
+   the right, the way most chat apps arrange them. */
+.chat-row {
+  display: grid;
+  gap: 5px;
+  justify-items: start;
+}
+
+.chat-row.is-mine {
+  justify-items: end;
+}
+
+.chat-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--color-muted);
+  font-size: 0.74rem;
+}
+
+.chat-meta .avatar {
+  width: 24px;
+  height: 24px;
+  font-size: 0.7rem;
+}
+
+.chat-bubble {
+  max-width: min(520px, 90%);
+  padding: 10px 13px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.chat-row.is-mine .chat-bubble {
+  border-color: var(--color-primary);
+}
+
+/* The write-a-message row at the bottom of the thread. */
+.chat-form {
+  display: flex;
+  gap: 8px;
+}
+
+.chat-form .input {
+  flex: 1;
 }

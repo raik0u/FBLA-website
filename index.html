@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#242f40">
+  <title>Overview | YourBrand</title>
+  <!-- One stylesheet serves the whole prototype. This page is styled by
+       sections 5 to 17 of global.css. -->
+  <link rel="stylesheet" href="global.css">
+</head>
+<body>
+  <!-- PAGE 03: DASHBOARD
+       This is the page auth.js opens after signing in, and the page app.js
+       drives. Its frame never changes: the top bar, the left-hand menu, the
+       middle #pageContent area and the narrow icon rail on the right.
+       app.js replaces only the inside of #pageContent when you pick a page,
+       so every id it looks up below has to exist here. -->
+  <div class="app-shell">
+    <!-- TOP BAR: wordmark, search, notification bell and the signed-in chip.
+         The name and initials inside the chip are filled in by app.js. -->
+    <header class="app-topbar">
+      <button class="icon-button mobile-menu" id="mobileMenu" type="button" aria-label="Toggle menu">☰</button>
+      <a class="brand" href="index.html">Your<span>Brand</span></a>
+      <div class="topbar-search">
+        <label class="sr-only" for="globalSearch">Search resources</label>
+        <input id="globalSearch" type="search" placeholder="Search resources and press Enter">
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-button" id="notificationsButton" type="button" aria-label="Notifications">🔔</button>
+        <button class="profile-chip" type="button" data-page="profile" aria-label="Open profile">
+          <span class="avatar" id="topAvatar">A</span>
+          <span id="topUserName">Alex Morgan</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="app-layout">
+      <!-- SIDEBAR: the page menu. Each link carries data-page, which is the
+           key app.js uses to choose the render function. -->
+      <aside class="sidebar" id="sidebar" aria-label="Dashboard menu">
+        <p class="sidebar-heading">Workspace</p>
+        <nav class="sidebar-nav">
+          <button class="sidebar-link" type="button" data-page="overview">
+            <span class="nav-icon" aria-hidden="true">▣</span> Overview
+          </button>
+          <button class="sidebar-link" type="button" data-page="calendar">
+            <span class="nav-icon" aria-hidden="true">▦</span> Calendar
+            <span class="nav-count" id="eventCount">0</span>
+          </button>
+          <button class="sidebar-link" type="button" data-page="updates">
+            <span class="nav-icon" aria-hidden="true">✷</span> Updates
+          </button>
+          <button class="sidebar-link" type="button" data-page="saved">
+            <span class="nav-icon" aria-hidden="true">☆</span> Saved items
+          </button>
+          <button class="sidebar-link" type="button" data-page="resources">
+            <span class="nav-icon" aria-hidden="true">▤</span> Resources
+          </button>
+        </nav>
+
+        <p class="sidebar-heading sidebar-heading-spaced">Account</p>
+        <nav class="sidebar-nav">
+          <button class="sidebar-link" type="button" data-page="messages">
+            <span class="nav-icon" aria-hidden="true">✉</span> Messages
+          </button>
+          <button class="sidebar-link" type="button" data-page="profile">
+            <span class="nav-icon" aria-hidden="true">☺</span> Profile
+          </button>
+          <button class="sidebar-link" type="button" data-page="settings">
+            <span class="nav-icon" aria-hidden="true">⚙</span> Settings
+          </button>
+          <button class="sidebar-link" type="button" data-page="help">
+            <span class="nav-icon" aria-hidden="true">?</span> Help &amp; support
+          </button>
+        </nav>
+
+        <!-- The signed-in person's card, pinned to the bottom of the menu. -->
+        <div class="sidebar-bottom">
+          <div class="mini-user">
+            <span class="avatar" id="sideAvatar">A</span>
+            <span>
+              <strong id="sideUserName">Alex Morgan</strong>
+              <small>Signed in</small>
+            </span>
+          </div>
+          <button class="text-button" id="signOutButton" type="button">Sign out</button>
+        </div>
+      </aside>
+
+      <!-- CONTENT: app.js writes the current page's HTML in here. -->
+      <main class="content-area" id="pageContent" aria-live="polite"></main>
+
+      <!-- UTILITY RAIL: quick tools available from any page. -->
+      <aside class="utility-rail" aria-label="Quick tools">
+        <button class="icon-button" id="quickAddButton" type="button" aria-label="Add event">＋</button>
+        <button class="icon-button" type="button" data-page="messages" aria-label="Messages">✉</button>
+        <button class="icon-button" type="button" data-page="settings" aria-label="Settings">⚙</button>
+        <button class="icon-button" id="backToTop" type="button" aria-label="Back to top">↑</button>
+      </aside>
+    </div>
+  </div>
+
+  <!-- MODAL: a native <dialog> reused for adding and editing events.
+       app.js fills #modalBody and wires #modalSave each time it opens. -->
+  <dialog class="modal" id="appModal">
+    <div class="modal-card">
+      <div class="modal-heading">
+        <div>
+          <p class="eyebrow" id="modalEyebrow">CALENDAR</p>
+          <h2 id="modalTitle">Add calendar event</h2>
+        </div>
+        <button class="icon-button" type="button" id="modalClose" aria-label="Close dialog"
+                onclick="document.getElementById('appModal').close()">×</button>
+      </div>
+      <div id="modalBody"></div>
+      <div class="modal-actions">
+        <button class="button button--secondary" type="button"
+                onclick="document.getElementById('appModal').close()">Cancel</button>
+        <button class="button" type="button" id="modalSave">Save event</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- TOAST: the brief corner note app.js uses for confirmations. -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Builds the pages, wires the buttons and starts on the Overview. -->
+  <script src="app.js"></script>
+</body>
+</html>

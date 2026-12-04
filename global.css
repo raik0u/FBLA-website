@@ -1,7 +1,33 @@
 /* ==========================================================================
    YourBrand — global stylesheet
 
-   Contents
+   WHAT THIS FILE IS, IN PLAIN ENGLISH
+   Every screen in this prototype gets its appearance from this one file. It
+   holds no data and no logic: the browser reads it from top to bottom and
+   uses it to decide what color a button is, how much space sits around a
+   heading, how round a corner looks, where things sit on the page, and how
+   the layout rearranges itself on a phone. There is no build step, no
+   framework and nothing to install — this text is what the browser runs.
+
+   A "rule" is a selector (who it applies to — .button means the element
+   carrying class="button") followed by property: value pairs (what to do).
+   When two rules disagree, the one further down this file wins, so the order
+   of the sections below matters more than it looks.
+
+   HOW TO CHANGE THINGS
+   - Colors, fonts, corner roundness and shadows: section 1. Editing a value
+     there restyles every screen that uses it.
+   - Dark mode: section 2. Only the values change; no rules are duplicated.
+   - One element that looks wrong: find its class name in the HTML, then
+     search this file for that class.
+   - Wide versus narrow screens: section 17. Those blocks only apply below
+     the widths named in their headings, so the desktop layout is untouched.
+   - Sections 5 to 16 style the dashboard page (index.html). That page is not
+     present in this copy of the project, which is why so many rules look
+     unused; the two pages here (sign in and create account) rely on
+     section 18 alone.
+
+   CONTENTS
    1.  Design tokens
    2.  Dark theme
    3.  Base / reset
@@ -22,12 +48,31 @@
    18. Auth pages
 
    Brand colors: charcoal #363636 · navy #242f40 · gold #cca43b
-   Light grey #e5e5e5 · white #ffffff
+   Light gray #e5e5e5 · white #ffffff
    ========================================================================== */
 
 /* ==========================================================================
    1. Design tokens
-   EDIT THESE VARIABLES TO CUSTOMIZE THE WHOLE APP
+   The settings panel for the whole product. These are CSS variables — names
+   starting with "--" that stand in for a value. Instead of repeating the
+   same hex code in fifty places, the rules below refer to the variable, so
+   editing one line here restyles everything that uses it. This is the file's
+   single source of truth for how the brand looks.
+
+     --color-primary        brand gold: buttons, active links, focus rings
+     --color-page           gray behind the page
+     --color-surface        white cards, panels and input fields
+     --color-surface-muted  slightly darker fill for quiet areas and chips
+     --color-text           body and heading text
+     --color-muted          secondary text: captions, hints, timestamps
+     --color-border         hairline borders around cards, inputs and cells
+     --color-success        confirmation states
+     --color-danger         error states and destructive actions
+     --font-family          the typeface used everywhere
+     --content-width        how wide the dashboard is allowed to grow
+     --sidebar-width        width of the dashboard's left-hand menu
+     --radius-sm/md/lg      corner roundness, small to large
+     --shadow               soft drop shadow under floating elements
    ========================================================================== */
 
 :root {
@@ -56,6 +101,11 @@
 
 /* ==========================================================================
    2. Dark theme
+   When the page element carries data-theme="dark", the browser swaps in the
+   values below in place of the light ones from section 1. Nothing else in
+   this file has to know: the same rules then produce dark panels with light
+   text. Only the surface colors change — the gold accent stays put so the
+   brand stays recognizable either way.
    ========================================================================== */
 
 [data-theme="dark"] {
@@ -70,12 +120,18 @@
 
 /* ==========================================================================
    3. Base / reset
+   Rules that apply to every page before any screen-specific styling. Think of
+   this as the set of defaults that stops the browser from being creative.
    ========================================================================== */
 
+/* Every element counts its padding and border inside the width we ask for, so
+   a box declared 300px wide is 300px on screen however much padding it holds. */
 * {
   box-sizing: border-box;
 }
 
+/* The page background, base typeface and default text color. All three come
+   from section 1, which is why dark mode takes effect without extra rules. */
 body {
   margin: 0;
   background: var(--color-page);
@@ -84,6 +140,8 @@ body {
   line-height: 1.5;
 }
 
+/* Form fields normally use the browser's own typeface; this makes buttons,
+   inputs and dropdowns inherit the page font so they match nearby text. */
 button,
 input,
 textarea,
@@ -95,6 +153,9 @@ button {
   cursor: pointer;
 }
 
+/* Links take the color of whatever surrounds them and lose the default blue
+   underline. Underlines are added back only where they help, e.g. the sign-in
+   and create-account footer links in section 18. */
 a {
   color: inherit;
   text-decoration: none;
@@ -102,8 +163,13 @@ a {
 
 /* ==========================================================================
    4. Utilities
+   Tiny helper classes used in the HTML to adjust one detail at a time rather
+   than inventing a new component.
    ========================================================================== */
 
+/* Hidden from sight, still read aloud. Screen readers announce this text while
+   sighted users never see it. It is deliberately not display:none, because
+   that would hide it from screen readers as well. */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -116,18 +182,27 @@ a {
   border: 0;
 }
 
+/* Quieter gray text, for captions and asides that should not compete with the
+   main content. */
 .muted {
   color: var(--color-muted);
 }
 
+/* Slightly smaller text: hints, timestamps, footnotes. */
 .small {
   font-size: 0.82rem;
 }
 
 /* ==========================================================================
    5. App shell & topbar
+   The frame around the dashboard: a centered column with a bar across the top
+   holding the wordmark, a search box and the signed-in account chip.
+   Everything in sections 5 to 16 styles the dashboard page; the sign-in and
+   create-account pages in section 18 ignore all of it.
    ========================================================================== */
 
+/* The page column: never wider than --content-width and never wider than the
+   window minus 36px of breathing room, with margin:auto to center it. */
 .app-shell {
   width: min(calc(100% - 36px), var(--content-width));
   min-height: 100vh;
@@ -135,6 +210,7 @@ a {
   padding: 22px 0;
 }
 
+/* The bar itself: a white card holding the wordmark, search and account. */
 .app-topbar {
   display: flex;
   min-height: 68px;
@@ -147,6 +223,8 @@ a {
   box-shadow: 0 4px 18px rgba(36, 47, 64, 0.06);
 }
 
+/* The logo text. The nested span rule below paints the second half of the
+   wordmark in the brand gold. */
 .brand {
   font-size: 1.2rem;
   font-weight: 850;
@@ -158,11 +236,17 @@ a {
   color: var(--color-primary);
 }
 
+/* A search box that takes the spare width in the bar but stops growing at
+   470px, so it stays comfortable on very wide monitors. */
 .topbar-search {
   width: min(100%, 470px);
   margin-left: auto;
 }
 
+/* The field inside that box: full width, pill-shaped, with its border, fill and
+   text colours taken from the tokens. The browser's own focus outline is turned
+   off here; unlike the form fields in section 9, this one has no replacement
+   focus ring, so tabbing to it gives no visual cue. */
 .topbar-search input {
   width: 100%;
   min-height: 42px;
@@ -180,6 +264,8 @@ a {
   gap: 9px;
 }
 
+/* The account button: avatar plus name, with rounded "pill" corners. A radius
+   of 999px is simply a value larger than the box, which rounds the ends fully. */
 .profile-chip {
   display: flex;
   align-items: center;
@@ -192,6 +278,9 @@ a {
   font-weight: 650;
 }
 
+/* The round initials bubble inside the account chip. The pale gold #f4ecd4 is
+   a hand-picked shade with no token of its own; the same tint is reused for the
+   calendar chips and the large profile avatar. */
 .avatar {
   display: grid;
   width: 34px;
@@ -204,6 +293,9 @@ a {
   font-weight: 800;
 }
 
+/* The dashboard's three columns side by side: the fixed-width menu, the
+   flexible content area, and a narrow 48px strip of icons. "minmax(0, 1fr)"
+   means "take whatever room is left, and shrink rather than overflow". */
 .app-layout {
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr) 48px;
@@ -214,9 +306,13 @@ a {
 
 /* ==========================================================================
    6. Sidebar
+   The dashboard's left-hand menu: section headings, navigation links, unread
+   counts, and the signed-in user's card pinned to the bottom.
    ========================================================================== */
 
-/* Shared panel surface: sidebar, content cards and the utility rail */
+/* One shared surface look — border, rounded corners, white fill, soft shadow —
+   applied to the menu, the content cards and the icon rail together, so they
+   read as the same family of objects instead of three separate designs. */
 .sidebar,
 .content-card,
 .utility-rail {
@@ -226,6 +322,8 @@ a {
   box-shadow: 0 4px 18px rgba(36, 47, 64, 0.06);
 }
 
+/* Stays put at the top of the window while the content beside it scrolls, and
+   stretches to (almost) the full window height so it never floats mid-page. */
 .sidebar {
   position: sticky;
   top: 18px;
@@ -253,6 +351,10 @@ a {
   gap: 5px;
 }
 
+/* Nav links: a link is just a button in disguise, hence border:0 and a
+   transparent background. The active page and the hovered link share one look.
+   color-mix blends 10% of the brand gold with transparency, so the highlight
+   stays tinted correctly if the brand color ever changes. */
 .sidebar-link {
   display: flex;
   min-height: 42px;
@@ -280,6 +382,8 @@ a {
   font-size: 1.05rem;
 }
 
+/* The small badge holding an unread count, sitting against the right edge
+   because margin-left:auto absorbs the free space. 999px radius = pill shape. */
 .nav-count {
   margin-left: auto;
   padding: 1px 7px;
@@ -288,6 +392,8 @@ a {
   font-size: 0.72rem;
 }
 
+/* Pinned to the bottom of the menu; margin-top:auto pushes it down there
+   instead of letting it float under the links. */
 .sidebar-bottom {
   margin-top: auto;
   padding: 16px 7px 4px;
@@ -314,6 +420,8 @@ a {
   font-size: 0.72rem;
 }
 
+/* A link styled as plain text, used for quiet actions such as "Sign out". It
+   turns red on hover because the action is not reversible from here. */
 .text-button {
   margin-top: 12px;
   padding: 0;
@@ -329,8 +437,12 @@ a {
 
 /* ==========================================================================
    7. Page header & buttons
+   The title block at the top of a dashboard page (eyebrow label, heading, a
+   one-line summary, an action button) and the three button styles used.
    ========================================================================== */
 
+/* min-width:0 lets this middle column shrink below the width of its own
+   content instead of pushing the whole layout sideways. */
 .content-area {
   min-width: 0;
 }
@@ -364,6 +476,8 @@ a {
   color: var(--color-muted);
 }
 
+/* Primary button: solid gold with white text; it darkens on hover so the
+   pointer state is obvious. Every other button style builds on this one. */
 .button {
   display: inline-flex;
   min-height: 40px;
@@ -382,6 +496,8 @@ a {
   background: var(--color-primary-hover);
 }
 
+/* Quiet button: white with a hairline border, for anything that is not the
+   main action on the page. */
 .button--secondary {
   border-color: var(--color-border);
   background: var(--color-surface);
@@ -392,14 +508,19 @@ a {
   background: var(--color-surface-muted);
 }
 
+/* Destructive button: red, reserved for delete and other irreversible moves. */
 .button--danger {
   background: var(--color-danger);
 }
 
 /* ==========================================================================
    8. Panels, stats & lists
+   The dashboard's content blocks: white cards, the three summary numbers, the
+   welcome panel, list rows, status pills, the empty state and a toolbar.
    ========================================================================== */
 
+/* A white card. clamp() picks a padding that grows with the window but never
+   goes below 17px or above 27px — one rule that works on phone and desktop. */
 .content-card {
   padding: clamp(17px, 3vw, 27px);
   margin-bottom: 16px;
@@ -410,7 +531,8 @@ a {
   font-size: 1.08rem;
 }
 
-/* Stats */
+/* Three equal columns of summary numbers. repeat(3, minmax(0, 1fr)) means each
+   card takes a third of the row and is allowed to shrink rather than overflow. */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -444,6 +566,8 @@ a {
   gap: 16px;
 }
 
+/* A gradient is a smooth blend between two colors, not a flat fill; this one
+   goes from white to a warm off-white, giving the welcome panel a little depth. */
 .welcome-panel {
   display: flex;
   min-height: 215px;
@@ -471,6 +595,8 @@ a {
   gap: 10px;
 }
 
+/* Rows separated by hairlines. The last row drops its line, otherwise the card
+   would end with a stray border just above its edge. */
 .list-row {
   display: flex;
   align-items: center;
@@ -504,7 +630,9 @@ a {
   align-items: center;
 }
 
-/* Pills */
+/* Small status labels — "Active", "Pending" and so on. The blue and green
+   variants below are literal one-off colors rather than tokens, because only
+   these two badges use them. */
 .pill {
   display: inline-flex;
   align-items: center;
@@ -526,7 +654,8 @@ a {
   color: #25845b;
 }
 
-/* Empty state */
+/* What a panel shows when it has nothing in it yet: a dashed outline rather
+   than a solid border, so it reads as an invitation instead of a container. */
 .empty-state {
   padding: 30px 16px;
   border: 1px dashed var(--color-border);
@@ -535,7 +664,8 @@ a {
   text-align: center;
 }
 
-/* Toolbar */
+/* A row of filters and buttons above a list. .spacer is an empty element that
+   grows to fill the gap, pushing the later items to the right. */
 .toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -550,8 +680,12 @@ a {
 
 /* ==========================================================================
    9. Forms
+   Text inputs, dropdowns and text areas, plus the small stack of "label above
+   field" used when editing a record on the dashboard.
    ========================================================================== */
 
+/* All three field types share one look, so a text box and a dropdown never
+   look like they came from different products. */
 .input,
 .select,
 .textarea {
@@ -565,11 +699,15 @@ a {
   outline: none;
 }
 
+/* Text areas can be dragged taller by the user, but not wider — widening one
+   would break the form's column. */
 .textarea {
   min-height: 110px;
   resize: vertical;
 }
 
+/* While a field is in use its border turns brand gold and a soft ring appears
+   around it. The ring is what tells keyboard users which field they are in. */
 .input:focus,
 .select:focus,
 .textarea:focus {
@@ -577,6 +715,8 @@ a {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 14%, transparent);
 }
 
+/* The label sits above its field, bold and a little smaller, so the label and
+   the value the user typed are never mistaken for each other. */
 .field {
   display: grid;
   gap: 6px;
@@ -590,8 +730,11 @@ a {
 
 /* ==========================================================================
    10. Calendar
+   A month view: seven columns of day cells, with meetings and tasks shown as
+   small chips inside the day they fall on.
    ========================================================================== */
 
+/* The month title row and its previous/next controls. */
 .calendar-top {
   display: flex;
   align-items: center;
@@ -604,6 +747,9 @@ a {
   margin: 0;
 }
 
+/* Seven equal columns, one per weekday. The grid draws its own top and left
+   edge while each cell draws its right and bottom edge, so sharing edges does
+   not produce doubled-up lines; overflow:hidden trims the outer corners. */
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -636,11 +782,15 @@ a {
   vertical-align: top;
 }
 
+/* Days borrowed from the previous or next month: greyed out and sunk into the
+   page background, so the month in view reads clearly at a glance. */
 .calendar-day.outside {
   background: var(--color-page);
   color: #a0a6b1;
 }
 
+/* Today is marked with an inset gold outline rather than a fill, so the marker
+   does not compete with the event chips sitting in the same cell. */
 .calendar-day.today {
   outline: 2px solid var(--color-primary);
   outline-offset: -2px;
@@ -651,6 +801,8 @@ a {
   font-weight: 800;
 }
 
+/* One meeting or task inside a day cell. A long title is cut off with "..."
+   instead of wrapping, which would stretch the cell and unalign the month. */
 .event-chip {
   display: block;
   width: 100%;
@@ -667,12 +819,16 @@ a {
   font-size: 0.68rem;
 }
 
+/* A 6% wash of the brand gold whenever the pointer is over a day, so it is
+   obvious which cell the next click will land in. */
 .calendar-day:hover {
   background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface));
 }
 
 /* ==========================================================================
    11. Resources
+   The resources screen: a two-up grid of cards linking to documents, tools and
+   anything else the team keeps to hand.
    ========================================================================== */
 
 .resource-grid {
@@ -701,6 +857,8 @@ a {
 
 /* ==========================================================================
    12. Profile & settings
+   The account screen: a narrow avatar column beside the form fields, followed
+   by rows of on/off preference switches.
    ========================================================================== */
 
 .profile-layout {
@@ -742,6 +900,8 @@ a {
   border: 0;
 }
 
+/* accent-color recolours the browser's own checkbox, so a normal <input
+   type="checkbox"> already looks like a brand-colored toggle. */
 .switch {
   width: 44px;
   height: 25px;
@@ -750,6 +910,8 @@ a {
 
 /* ==========================================================================
    13. Messages
+   The inbox: a column of conversations on the left, the open thread on the
+   right. Below 700px of width the two panes stack (see section 17).
    ========================================================================== */
 
 .message-layout {
@@ -788,6 +950,8 @@ a {
 
 /* ==========================================================================
    14. Utility rail
+   The narrow strip of round icon buttons down the right-hand side of the
+   dashboard: quick access to tools without leaving the current page.
    ========================================================================== */
 
 .utility-rail {
@@ -799,6 +963,8 @@ a {
   top: 18px;
 }
 
+/* A round outlined icon button. The rail's own copy is a touch smaller than
+   the same button used elsewhere, hence the rule at the end of this section. */
 .icon-button {
   display: grid;
   width: 38px;
@@ -823,8 +989,13 @@ a {
 
 /* ==========================================================================
    15. Modal & toast
+   Two kinds of interruption: a centred dialog that dims the page behind it and
+   waits to be answered, and a brief note in the corner that fades away by
+   itself after a moment.
    ========================================================================== */
 
+/* Built on the browser's <dialog> element, which already sits above the page
+   and holds focus until dismissed — no custom overlay plumbing needed. */
 .modal {
   width: min(94vw, 510px);
   max-width: 510px;
@@ -836,6 +1007,8 @@ a {
   box-shadow: var(--shadow);
 }
 
+/* The dimmed sheet covering the page behind an open dialog, which is what
+   makes the dialog the obvious thing to deal with. */
 .modal::backdrop {
   background: rgba(16, 24, 40, 0.48);
 }
@@ -862,6 +1035,9 @@ a {
   margin-top: 18px;
 }
 
+/* The corner note. It stays in the page but fully transparent, so it can fade
+   and slide in when .show is added. pointer-events:none stops an invisible
+   toast from swallowing clicks meant for the page underneath. */
 .toast {
   position: fixed;
   right: 22px;
@@ -886,20 +1062,30 @@ a {
 
 /* ==========================================================================
    16. Visibility helpers
+   Tiny switches the page scripts and the responsive rules flip on and off.
    ========================================================================== */
 
+/* The hamburger button that opens the dashboard menu on small screens. Hidden
+   here; section 17 shows it again below 700px. */
 .mobile-menu {
   display: none;
 }
 
+/* !important beats every other display setting, so adding this class always
+   hides an element — useful when a script needs certainty. */
 .hidden {
   display: none !important;
 }
 
 /* ==========================================================================
    17. Responsive
+   The same pages in smaller windows. Each block below applies only when the
+   window is at most the width named in its heading, so the desktop experience
+   never sees these rules: they are additions, not replacements.
    ========================================================================== */
 
+/* Below 1000px (small laptops, tablets held sideways): the icon rail is
+   dropped and the menu gets narrower, leaving two columns. */
 @media (max-width: 1000px) {
   :root {
     --sidebar-width: 195px;
@@ -918,6 +1104,9 @@ a {
   }
 }
 
+/* Below 700px (phones and small tablets): everything becomes one column. The
+   menu hides and only appears when the hamburger button adds .open, the search
+   box moves to a second row, and multi-column blocks collapse to single ones. */
 @media (max-width: 700px) {
   .app-shell {
     width: calc(100% - 20px);
@@ -1004,6 +1193,8 @@ a {
   }
 }
 
+/* Below 420px (the narrowest phones): one stat per row, one resource per row,
+   and full-width buttons that are easy to hit with a thumb. */
 @media (max-width: 420px) {
   .stats-grid {
     grid-template-columns: 1fr;
@@ -1025,8 +1216,18 @@ a {
 /* ==========================================================================
    18. Auth pages
    Shared by 01-get-started.html and 02-register.html.
+
+   The whole screen is one centered card: a small label, the wordmark, the card
+   with the form, and a one-line note underneath. Colors that match a token
+   from section 1 use the token, so these pages follow the brand the same way
+   the dashboard does; the handful of literal shades left here (placeholder
+   gray, link gold, the notice box's amber) are one-off values with no token of
+   their own.
    ========================================================================== */
 
+/* Two background layers: a faint gold glow near the top-left corner, then a
+   light gray → off-white → gray wash across the page. Purely decorative; the
+   form works the same if you replace this with a flat color. */
 .auth-page {
   min-height: 100vh;
   display: grid;
@@ -1066,6 +1267,8 @@ a {
   color: var(--color-primary-hover);
 }
 
+/* The white card holding the form. Its shadow is deeper than the dashboard's
+   because it sits alone on an open background and has to look lifted. */
 .auth-card {
   padding: clamp(24px, 5vw, 38px);
   border: 1px solid rgba(36, 47, 64, 0.1);
@@ -1167,6 +1370,9 @@ a {
   text-align: center;
 }
 
+/* The strip where the script reports a problem or a success ("Those passwords
+   don't match yet..."). Hidden by default — the rule below reveals it when the
+   script adds .is-visible — so the card does not reserve empty space. */
 .auth-message {
   display: none;
   margin: 0 0 15px;
@@ -1182,12 +1388,17 @@ a {
   display: block;
 }
 
+/* The "Use at least 8 characters" line. The negative top margin pulls it closer
+   to the field it describes than the form's normal spacing would allow. */
 .auth-password-hint {
   color: #777e88;
   font-size: 0.75rem;
   margin-top: -8px;
 }
 
+/* If a field is ever marked aria-invalid="true", its border turns red. The
+   current demo reports problems through .auth-message instead, so this is a
+   hook for validation to come rather than something the page triggers today. */
 .auth-form .form-field input[aria-invalid="true"] {
   border-color: var(--color-danger);
 }

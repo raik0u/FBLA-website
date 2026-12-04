@@ -1,31 +1,57 @@
 /*
-  AUTHENTICATION DEMO
-  -------------------
-  This file handles the sign-in and create-account screens for the prototype.
-  It stores a demo account in this browser only. It is not production security:
-  use a real authentication service and server-side password hashing for a live site.
+  AUTHENTICATION DEMO — WHAT THIS FILE DOES, IN PLAIN ENGLISH
+  -----------------------------------------------------------
+  This is the script behind the two account screens. It does four jobs:
+
+    1. Waits for someone to press "Sign in" or "Create account".
+    2. Checks the entries are sensible: a long enough name, matching passwords,
+       an email that is not already taken, and so on. Anything wrong is shown
+       as a sentence in the strip at the top of the card.
+    3. Saves the new account in the browser's local storage — a small store of
+       key/value pairs that belongs to this device and this site only.
+    4. Opens the dashboard once the visitor is signed in.
+
+  It is a demonstration, not real security. Nothing leaves the computer and
+  there is no server to check anything, so the account lives entirely in this
+  browser and anyone with access to the machine can read it. Passwords are
+  scrambled into a fingerprint (a "hash") rather than stored in plain text,
+  which is better than nothing but still not a login system. A live product
+  must check credentials on a server and keep passwords in a database with
+  server-side hashing (Argon2 or bcrypt).
 */
+
+/* The names used to file things away in local storage. Keeping them in one
+   place means a typo cannot quietly read from a different, empty slot. */
 
 const ACCOUNT_STORAGE_KEY = "yourbrand-demo-account";
 const DASHBOARD_STORAGE_KEY = "yourbrand-dashboard-v1";
 const SESSION_STORAGE_KEY = "yourbrand-demo-session";
 
+/* The three elements this file works with. A page that is not one of the auth
+   pages simply has none of them, which is why every check below guards with
+   "if (element) { ... }" before using it. */
 const loginForm = document.querySelector("#loginForm");
 const registerForm = document.querySelector("#registerForm");
 const messageBox = document.querySelector("#authMessage");
 
+/* Put a sentence in the message strip and make it visible. */
 function showMessage(message) {
   if (!messageBox) return;
   messageBox.textContent = message;
   messageBox.classList.add("is-visible");
 }
 
+/* Empty the strip and hide it again, so an old error never lingers under a
+   fresh attempt. */
 function clearMessage() {
   if (!messageBox) return;
   messageBox.textContent = "";
   messageBox.classList.remove("is-visible");
 }
 
+/* Read back the saved account, or null if nobody has registered on this
+   device yet. The try/catch means damaged or hand-edited storage data cannot
+   crash the page: it simply behaves as though there is no account. */
 function readAccount() {
   try {
     return JSON.parse(localStorage.getItem(ACCOUNT_STORAGE_KEY));
@@ -34,6 +60,7 @@ function readAccount() {
   }
 }
 
+/* Remember who is signed in and when, so the dashboard can greet them. */
 function saveSession(account) {
   localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
     email: account.email,
@@ -42,9 +69,14 @@ function saveSession(account) {
 }
 
 /*
-  This demo hashes the password before saving it locally.
-  A production site must use server-side password hashing (Argon2/bcrypt),
-  real sessions, and a database instead of browser storage.
+  Turn the password into a fixed-length fingerprint. A fingerprint cannot be
+  turned back into the password, so the saved copy does not reveal it. Mixing
+  in the salt first means two people who choose the same password still end up
+  with different fingerprints.
+
+  This is a speed bump, not a lock: it runs in the browser, where the password
+  is necessarily visible for a moment. A production site must do this on the
+  server (Argon2/bcrypt) and use real sessions and a database.
 */
 async function hashPassword(password, salt) {
   if (!window.crypto?.subtle) {
@@ -60,6 +92,8 @@ async function hashPassword(password, salt) {
     .join("");
 }
 
+/* A random string mixed into the password before hashing, so identical
+   passwords do not produce identical fingerprints. */
 function createSalt() {
   const bytes = window.crypto.getRandomValues(new Uint8Array(16));
   return Array.from(bytes)
@@ -67,6 +101,9 @@ function createSalt() {
     .join("");
 }
 
+/* Write the person's name and email into the dashboard's own saved data, so it
+   can greet them instead of showing its sample profile. This is a nicety, so
+   if it fails the sign-in still goes ahead. */
 function updateDashboardProfile(name, email) {
   try {
     const dashboard = JSON.parse(localStorage.getItem(DASHBOARD_STORAGE_KEY)) || {};
@@ -81,9 +118,14 @@ function updateDashboardProfile(name, email) {
   }
 }
 
-/* Create-account form */
+/* ---- Create account ------------------------------------------------------
+   Runs when the create-account form is submitted. Each check reports the first
+   problem it finds and stops there, so the vis`itor fixes one thing at a time
+   instead of facing a wall of red. */
 if (registerForm) {
   registerForm.addEventListener("submit", async (event) => {
+    /* Stop the browser's default "reload the page and post the form", and wipe
+       any message left over from the previous attempt. */
     event.preventDefault();
     clearMessage();
 
@@ -130,9 +172,14 @@ if (registerForm) {
   });
 }
 
-/* Sign-in form */
+/* ---- Sign in -------------------------------------------------------------
+   Runs when the sign-in form is submitted. The email must match the saved
+   account and the password must produce the same fingerprint as the one saved
+   when that account was created. */
 if (loginForm) {
   loginForm.addEventListener("submit", async (event) => {
+    /* Stop the browser's default "reload the page and post the form", and wipe
+       any message left over from the previous attempt. */
     event.preventDefault();
     clearMessage();
 

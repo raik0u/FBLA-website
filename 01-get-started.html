@@ -5,19 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#242f40">
   <title>Sign in | YourBrand</title>
+  <!-- One stylesheet serves the whole prototype. This page is styled entirely
+       by section 18 of global.css. -->
   <link rel="stylesheet" href="global.css">
 </head>
 <body>
-  <!-- PAGE 01: SIGN IN -->
+  <!-- PAGE 01: SIGN IN
+       The whole screen is a single centered card: a small label, the wordmark,
+       then the card itself, then a one-line note underneath. None of this is
+       drawn by JavaScript; the script only reacts once the form is submitted. -->
   <main class="auth-page">
     <div class="auth-shell">
       <p class="page-label">Your workspace starts here</p>
       <a class="auth-brand" href="01-get-started.html" aria-label="YourBrand home">Your<span>Brand</span></a>
+      <!-- aria-labelledby points at the heading below, so a screen reader
+           announces "Welcome back" when it reaches this card. -->
       <section class="auth-card" aria-labelledby="login-title">
         <h1 id="login-title">Welcome back</h1>
         <p class="auth-intro">Sign in to pick up where you left off.</p>
         <p class="auth-message" id="authMessage" role="status" aria-live="polite"></p>
+        <!-- novalidate switches off the browser's own error bubbles, so auth.js
+             can show one consistent message in the strip above instead. -->
         <form class="auth-form" id="loginForm" novalidate>
+          <!-- Each field is a label plus an input. type="email" and autocomplete
+               let phones offer the correct keyboard and saved addresses. -->
           <div class="form-field">
             <label for="login-email">Email address</label>
             <input id="login-email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required>
@@ -33,6 +44,8 @@
       <p class="auth-note">A simple place to keep your plans, updates and resources together.</p>
     </div>
   </main>
+  <!-- Checks the entries against the demo account saved in this browser, then
+       moves on to the dashboard. See the header of auth.js for the full story. -->
   <script src="auth.js"></script>
 </body>
 </html>

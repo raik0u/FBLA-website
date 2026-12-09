@@ -1,5 +1,5 @@
 /*
-  AUTHENTICATION DEMO — WHAT THIS FILE DOES, IN PLAIN ENGLISH
+  COVA AUTHENTICATION DEMO — WHAT THIS FILE DOES, IN PLAIN ENGLISH
   -----------------------------------------------------------
   This is the script behind the two account screens. It does four jobs:
 
@@ -23,9 +23,14 @@
 /* The names used to file things away in local storage. Keeping them in one
    place means a typo cannot quietly read from a different, empty slot. */
 
-const ACCOUNT_STORAGE_KEY = "yourbrand-demo-account";
-const DASHBOARD_STORAGE_KEY = "yourbrand-dashboard-v1";
-const SESSION_STORAGE_KEY = "yourbrand-demo-session";
+const ACCOUNT_STORAGE_KEY = "cova-demo-account";
+const DASHBOARD_STORAGE_KEY = "cova-dashboard-v1";
+const SESSION_STORAGE_KEY = "cova-demo-session";
+
+/* Keys used before the rebrand. They are read once so a demo account made
+   before the rename still signs in and keeps its data. */
+const LEGACY_ACCOUNT_STORAGE_KEY = "yourbrand-demo-account";
+const LEGACY_DASHBOARD_STORAGE_KEY = "yourbrand-dashboard-v1";
 
 /* The three elements this file works with. A page that is not one of the auth
    pages simply has none of them, which is why every check below guards with
@@ -54,7 +59,9 @@ function clearMessage() {
    crash the page: it simply behaves as though there is no account. */
 function readAccount() {
   try {
-    return JSON.parse(localStorage.getItem(ACCOUNT_STORAGE_KEY));
+    return JSON.parse(
+      localStorage.getItem(ACCOUNT_STORAGE_KEY) || localStorage.getItem(LEGACY_ACCOUNT_STORAGE_KEY)
+    );
   } catch {
     return null;
   }
@@ -106,7 +113,9 @@ function createSalt() {
    if it fails the sign-in still goes ahead. */
 function updateDashboardProfile(name, email) {
   try {
-    const dashboard = JSON.parse(localStorage.getItem(DASHBOARD_STORAGE_KEY)) || {};
+    const dashboard = JSON.parse(
+      localStorage.getItem(DASHBOARD_STORAGE_KEY) || localStorage.getItem(LEGACY_DASHBOARD_STORAGE_KEY)
+    ) || {};
     dashboard.profile = {
       ...(dashboard.profile || {}),
       name,

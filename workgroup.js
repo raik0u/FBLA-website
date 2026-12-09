@@ -10,6 +10,11 @@
     3. read a shared calendar made of every member's events, and
     4. exchange messages in one group thread.
 
+  Joining is a request, not an instant membership. Opening a valid invite
+  link adds the person to the group's pending `requests` list; the admin
+  dashboard on the same page then approves or rejects each request. Only the
+  person who created the group (ownerEmail) can do that.
+
   The group is saved as `group` inside the dashboard's own local data, so it
   reloads with the rest of the dashboard.
 
@@ -43,7 +48,40 @@ function getGroup() {
   if (!Array.isArray(data.group.members)) data.group.members = [];
   if (!Array.isArray(data.group.messages)) data.group.messages = [];
 
+  /* Groups created before the approval feature have no requests list yet. */
+  if (!Array.isArray(data.group.requests)) data.group.requests = [];
+
   return data.group;
+}
+
+/* A pending join request, found by email. Returns null when none matches. */
+function findGroupRequest(email) {
+  const group = getGroup();
+  if (!group) return null;
+
+  for (let i = 0; i < group.requests.length; i++) {
+    if (group.requests[i].email === email) {
+      return group.requests[i];
+    }
+  }
+
+  return null;
+}
+
+/* Take one request off the pending list after it is approved or rejected. */
+function removeGroupRequest(email) {
+  const group = getGroup();
+  if (!group) return;
+
+  const remaining = [];
+
+  for (let i = 0; i < group.requests.length; i++) {
+    if (group.requests[i].email !== email) {
+      remaining.push(group.requests[i]);
+    }
+  }
+
+  group.requests = remaining;
 }
 
 /* One member of the group, found by email. Returns null when no one matches. */
@@ -115,9 +153,9 @@ function clearInviteParam() {
 function copyText(text) {
   if (navigator.clipboard && window.isSecureContext) {
     navigator.clipboard.writeText(text).then(function () {
-      showToast("Invite link copied.");
+      showToast("Invite link copied.", "success");
     }).catch(function () {
-      showToast("Select the link and copy it.");
+      showToast("Select the link and copy it.", "error");
     });
     return;
   }
@@ -129,9 +167,9 @@ function copyText(text) {
 
   try {
     document.execCommand("copy");
-    showToast("Invite link copied.");
+    showToast("Invite link copied.", "success");
   } catch (error) {
-    showToast("Select the link and copy it.");
+    showToast("Select the link and copy it.", "error");
   }
 
   document.body.removeChild(helper);
@@ -181,15 +219,33 @@ function renderCreateGroupPage() {
 }
 
 /* The page shown to someone who is signed in but not part of the group that
-   lives in this browser. They can only join with an invite link. */
+   lives in this browser. They can only ask to join with an invite link. */
 function renderNotAMemberPage(group) {
+  const pending = findGroupRequest(currentEmail());
+
+  let message = `
+    <p class="muted">
+      This work group belongs to ${escapeHtml(group.ownerName)}. Membership is
+      by invitation, so ask the group admin for an invite link.
+    </p>
+  `;
+
+  if (pending) {
+    message = `
+      <p class="muted">
+        Your request to join is waiting for ${escapeHtml(group.ownerName)} to
+        approve it. This page changes as soon as you are approved.
+      </p>
+      <p class="muted small" style="margin-bottom:0">
+        Request sent ${escapeHtml(formatChatTime(pending.requestedAt))}.
+      </p>
+    `;
+  }
+
   return pageHeading("Co-workers", "Work together in a shared group with one calendar and one message thread.")
     + contentCard(`
         <h2>${escapeHtml(group.name)}</h2>
-        <p class="muted">
-          This work group belongs to ${escapeHtml(group.ownerName)}. Membership
-          is by invitation, so ask the group admin for an invite link.
-        </p>
+        ${message}
       `);
 }
 
@@ -220,6 +276,92 @@ function renderGroupBanner(group) {
     `);
 }
 
+/* The badge beside "Co-workers" in the sidebar, showing the admin how many
+   people are waiting to be let in. Hidden for workers and when it is zero. */
+function updateGroupNavBadge() {
+  const link = document.getElementById("groupNavLink");
+  const badge = document.getElementById("groupRequestCount");
+  if (!link || !badge) return;
+
+  const group = getGroup();
+  const count = group && isGroupAdmin() ? group.requests.length : 0;
+
+  badge.textContent = String(count);
+  badge.hidden = count === 0;
+
+  /* The number alone would be read as "Co-workers 2", which is unclear, so
+     the link gets a full label while something is pending. */
+  if (count === 0) {
+    link.removeAttribute("aria-label");
+  } else {
+    link.setAttribute(
+      "aria-label",
+      "Co-workers, " + count + " pending join " + (count === 1 ? "request" : "requests")
+    );
+  }
+}
+
+/* The admin dashboard: a small summary plus the approve/reject queue.
+   Only the group admin ever sees this card. */
+function renderAdminDashboard(group) {
+  const requestCount = group.requests.length;
+  const pendingLabel = requestCount === 1 ? "1 person" : requestCount + " people";
+
+  let rows = "";
+
+  if (requestCount === 0) {
+    rows = `<p class="muted small" style="margin:0">
+      No join requests right now. When someone opens your invite link, their
+      request appears here for you to approve or reject.
+    </p>`;
+  } else {
+    for (let i = 0; i < requestCount; i++) {
+      const request = group.requests[i];
+
+      rows += `
+        <div class="list-row">
+          <span class="avatar" aria-hidden="true">${escapeHtml(getInitial(request.name))}</span>
+          <div class="list-row-main">
+            <strong>${escapeHtml(request.name)}</strong>
+            <small>${escapeHtml(request.email)}</small>
+            <small>Requested ${escapeHtml(formatChatTime(request.requestedAt))}</small>
+          </div>
+          <div class="request-actions">
+            <button class="button" type="button"
+                    data-approve-request="${escapeHtml(request.email)}"
+                    aria-label="Approve ${escapeHtml(request.name)}">Approve</button>
+            <button class="button button--danger" type="button"
+                    data-reject-request="${escapeHtml(request.email)}"
+                    aria-label="Reject ${escapeHtml(request.name)}">Reject</button>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  return contentCard(`
+      <p class="eyebrow">Group admin</p>
+      <h2 id="adminDashboardTitle">Admin dashboard</h2>
+      <div class="stats-grid is-two-up" style="margin-bottom:18px">
+        <div class="stat-card">
+          <span>Group members</span>
+          <strong>${group.members.length}</strong>
+        </div>
+        <div class="stat-card">
+          <span>Pending requests</span>
+          <strong>${requestCount}</strong>
+        </div>
+      </div>
+      <h3>Join requests</h3>
+      <p class="muted small">
+        ${requestCount === 0
+          ? "Nobody is waiting to join."
+          : pendingLabel + (requestCount === 1 ? " is" : " are") + " waiting to join your group. Approving adds them as a worker; rejecting removes the request."}
+      </p>
+      <div class="list">${rows}</div>
+    `);
+}
+
 /* Everyone in the group, with their role. */
 function renderGroupMembers(group) {
   let rows = "";
@@ -243,6 +385,7 @@ function renderGroupMembers(group) {
 
   return contentCard(`
       <h2>Members &amp; roles</h2>
+      <p class="muted small">The group admin approves new workers and is the only person who can invite them.</p>
       <div class="list">${rows}</div>
     `);
 }
@@ -254,9 +397,10 @@ function renderInviteCard(group) {
   return contentCard(`
       <h2>Invite a coworker</h2>
       <p class="muted">
-        Share this link with someone you work with. Whoever opens it joins
-        ${escapeHtml(group.name)} as a worker. As the group admin, you are the
-        only person who can send invitations.
+        Share this link with someone you work with. Whoever opens it sends a
+        request to join ${escapeHtml(group.name)}, and you approve or reject it
+        in the admin dashboard above. As the group admin, you are the only
+        person who can send invitations.
       </p>
       <div class="invite-row">
         <label class="sr-only" for="inviteLink">Invite link</label>
@@ -317,8 +461,12 @@ function renderGroupCalendarList(group) {
     return emptyState("No shared events yet. Add one from the Calendar page and it appears here.");
   }
 
+  /* An event with no time sorts like an all-day event instead of building a
+     key that contains the word "undefined". */
   rows.sort(function (a, b) {
-    return (a.event.date + a.event.time).localeCompare(b.event.date + b.event.time);
+    const firstKey = a.event.date + (a.event.time || "");
+    const secondKey = b.event.date + (b.event.time || "");
+    return firstKey.localeCompare(secondKey);
   });
 
   let html = '<div class="list">';
@@ -329,7 +477,7 @@ function renderGroupCalendarList(group) {
 
     html += `
       <div class="list-row">
-        <span class="pill blue">${escapeHtml(event.date)}</span>
+        <span class="pill blue">${escapeHtml(formatShortDate(event.date))}</span>
         <div class="list-row-main">
           <strong>${escapeHtml(event.title)}</strong>
           <small>${escapeHtml(time)} · ${escapeHtml(rows[i].owner)}</small>
@@ -351,16 +499,19 @@ function renderGroupCalendarCard(group) {
 
   let chips = `
     <button class="chip ${groupCalendarFilter === "all" ? "is-active" : ""}"
-            type="button" data-group-calendar="all">Everyone</button>
+            type="button" data-group-calendar="all"
+            aria-pressed="${groupCalendarFilter === "all"}">Everyone</button>
   `;
 
   for (let i = 0; i < group.members.length; i++) {
     const member = group.members[i];
-    const active = groupCalendarFilter === member.email ? "is-active" : "";
+    const active = groupCalendarFilter === member.email;
 
     chips += `
-      <button class="chip ${active}" type="button"
-              data-group-calendar="${escapeHtml(member.email)}">
+      <button class="chip ${active ? "is-active" : ""}" type="button"
+              data-group-calendar="${escapeHtml(member.email)}"
+              aria-pressed="${active}"
+              aria-label="Show ${escapeHtml(member.name)}'s events">
         ${escapeHtml(getFirstName(member.name))}
       </button>
     `;
@@ -368,33 +519,40 @@ function renderGroupCalendarCard(group) {
 
   return contentCard(`
       <h2>Shared calendar</h2>
-      <div class="member-chips">${chips}</div>
+      <p class="muted small">Pick a member to see only their events, or keep Everyone selected to combine the whole group.</p>
+      <div class="member-chips" role="group" aria-label="Filter shared calendar by member">${chips}</div>
       <div id="groupCalendarList">${renderGroupCalendarList(group)}</div>
     `);
+}
+
+/* One message row. Kept separate so a new message can be added to the end of
+   the thread without redrawing (and re-announcing) every older message. */
+function renderGroupMessageRow(message) {
+  const isMine = message.email === currentEmail();
+  const youTag = isMine ? ' <span class="sr-only">(you)</span>' : "";
+
+  return `
+    <div class="chat-row ${isMine ? "is-mine" : ""}">
+      <div class="chat-meta">
+        <span class="avatar" aria-hidden="true">${escapeHtml(getInitial(message.name))}</span>
+        <strong>${escapeHtml(message.name)}${youTag}</strong>
+        <time datetime="${escapeHtml(message.at)}">${escapeHtml(formatChatTime(message.at))}</time>
+      </div>
+      <div class="chat-bubble">${escapeHtml(message.text)}</div>
+    </div>
+  `;
 }
 
 /* The message rows inside the group thread. */
 function renderGroupMessages(group) {
   if (group.messages.length === 0) {
-    return `<p class="muted small">No messages yet. Send the first one to your group.</p>`;
+    return `<p class="muted small chat-empty">No messages yet. Send the first one to your group.</p>`;
   }
 
   let html = "";
 
   for (let i = 0; i < group.messages.length; i++) {
-    const message = group.messages[i];
-    const isMine = message.email === currentEmail();
-
-    html += `
-      <div class="chat-row ${isMine ? "is-mine" : ""}">
-        <div class="chat-meta">
-          <span class="avatar">${escapeHtml(getInitial(message.name))}</span>
-          <strong>${escapeHtml(message.name)}</strong>
-          <span>${escapeHtml(formatChatTime(message.at))}</span>
-        </div>
-        <div class="chat-bubble">${escapeHtml(message.text)}</div>
-      </div>
-    `;
+    html += renderGroupMessageRow(group.messages[i]);
   }
 
   return html;
@@ -404,12 +562,15 @@ function renderGroupMessages(group) {
 function renderGroupMessagesCard(group) {
   return contentCard(`
       <h2>Group messages</h2>
-      <div class="group-chat" id="groupMessages">${renderGroupMessages(group)}</div>
+      <div class="group-chat" id="groupMessages" role="log"
+           aria-label="Group messages" aria-live="polite" aria-relevant="additions">
+        ${renderGroupMessages(group)}
+      </div>
       <form class="chat-form" id="groupMessageForm">
         <label class="sr-only" for="groupMessageInput">Message your work group</label>
         <input class="input" id="groupMessageInput" type="text" maxlength="500"
-               placeholder="Message your group..." autocomplete="off">
-        <button class="button" type="submit">Send</button>
+               placeholder="Message your group..." autocomplete="off" enterkeyhint="send">
+        <button class="button" type="submit" aria-label="Send message">Send</button>
       </form>
     `);
 }
@@ -438,6 +599,9 @@ function syncMyCalendar() {
 function renderWorkgroup() {
   const group = getGroup();
 
+  /* Keep the sidebar badge in step with this page, whatever it shows. */
+  updateGroupNavBadge();
+
   if (!group) {
     return renderCreateGroupPage();
   }
@@ -450,6 +614,7 @@ function renderWorkgroup() {
 
   return pageHeading("Co-workers", "Your work group, its shared calendar and messages.")
     + renderGroupBanner(group)
+    + (isGroupAdmin() ? renderAdminDashboard(group) : "")
     + renderGroupMembers(group)
     + (isGroupAdmin() ? renderInviteCard(group) : renderWorkerNote(group))
     + renderGroupCalendarCard(group)
@@ -463,13 +628,15 @@ function renderWorkgroup() {
 
 /* Called when the "Create work group" form is submitted. The creator becomes
    the group admin. */
-function createGroup() {
+function createGroup(button) {
   const nameInput = document.getElementById("groupName");
   if (!nameInput) return;
 
   const name = nameInput.value.trim();
   if (name.length < 3) {
-    showToast("Choose a group name with at least 3 characters.");
+    nameInput.setAttribute("aria-invalid", "true");
+    nameInput.focus();
+    showToast("Choose a group name with at least 3 characters.", "error");
     return;
   }
 
@@ -477,68 +644,141 @@ function createGroup() {
   const personName = data.profile.name || "Workspace owner";
   const now = new Date().toISOString();
 
-  data.group = {
-    id: "group-" + Date.now(),
-    code: createGroupCode(),
-    name: name,
-    ownerEmail: email,
-    ownerName: personName,
-    createdAt: now,
-    members: [
-      {
-        email: email,
-        name: personName,
-        role: "admin",
-        joinedAt: now,
-        calendar: data.events.map(function (event) {
-          return Object.assign({}, event);
-        })
-      }
-    ],
-    messages: []
-  };
+  runBusy(button, "Creating...", function () {
+    data.group = {
+      id: "group-" + Date.now(),
+      code: createGroupCode(),
+      name: name,
+      ownerEmail: email,
+      ownerName: personName,
+      createdAt: now,
+      members: [
+        {
+          email: email,
+          name: personName,
+          role: "admin",
+          joinedAt: now,
+          calendar: data.events.map(function (event) {
+            return Object.assign({}, event);
+          })
+        }
+      ],
+      requests: [],
+      messages: []
+    };
 
-  groupCalendarFilter = "all";
-  saveData();
-  renderPage("group");
-  showToast("Work group created. You are the group admin.");
+    if (!saveData()) return false;
+
+    groupCalendarFilter = "all";
+    renderPage("group");
+    showToast("Work group created. You are the group admin.", "success");
+  });
 }
 
-/* Add the signed-in person to the group as a worker. */
-function joinGroup(group) {
+/* Ask to join the group. The request waits until the group admin approves it. */
+function requestToJoinGroup(group) {
   const email = currentEmail();
 
   if (!email) {
-    showToast("Sign in before joining a work group.");
+    showToast("Sign in before requesting to join a work group.", "error");
     return;
   }
 
   if (group.ownerEmail === email) {
-    showToast("You are the group admin of this work group.");
+    showToast("You are the group admin of this work group.", "error");
     return;
   }
 
   if (findGroupMember(email)) {
-    showToast("You are already a member of this work group.");
+    showToast("You are already a member of this work group.", "error");
     return;
   }
 
-  group.members.push({
-    email: email,
-    name: data.profile.name || email,
-    role: "worker",
-    joinedAt: new Date().toISOString(),
-    calendar: []
+  if (findGroupRequest(email)) {
+    showToast("Your request is already waiting for the group admin.", "error");
+    return;
+  }
+
+  const modalSave = document.getElementById("modalSave");
+
+  const finishRequest = function () {
+    group.requests.push({
+      email: email,
+      name: data.profile.name || email,
+      requestedAt: new Date().toISOString()
+    });
+
+    if (!saveData()) return false;
+
+    const dialog = document.getElementById("appModal");
+    if (dialog) dialog.close();
+
+    groupCalendarFilter = "all";
+    renderPage("group");
+    showToast("Request sent. " + group.ownerName + " must approve it before you can join.", "success");
+    return true;
+  };
+
+  /* The dialog's Save button is the thing the person just pressed, so it is
+     the right place for the short "Sending..." state. */
+  if (modalSave && document.getElementById("appModal").open) {
+    runBusy(modalSave, "Sending...", finishRequest);
+  } else {
+    finishRequest();
+  }
+}
+
+/* Admin action: turn a pending request into a worker membership. */
+function approveGroupRequest(email, button) {
+  const group = getGroup();
+
+  if (!group || !isGroupAdmin()) {
+    showToast("Only the group admin can approve join requests.", "error");
+    return;
+  }
+
+  const request = findGroupRequest(email);
+  if (!request) return;
+
+  runBusy(button, "Approving...", function () {
+    removeGroupRequest(email);
+
+    group.members.push({
+      email: request.email,
+      name: request.name,
+      role: "worker",
+      joinedAt: new Date().toISOString(),
+      calendar: []
+    });
+
+    if (!saveData()) return false;
+
+    renderPage("group");
+    showToast(request.name + " joined the group as a worker.", "success");
+    announce(request.name + " approved and added to the group.");
   });
+}
 
-  saveData();
+/* Admin action: throw away a pending request without adding the person. */
+function rejectGroupRequest(email, button) {
+  const group = getGroup();
 
-  const dialog = document.getElementById("appModal");
-  if (dialog) dialog.close();
+  if (!group || !isGroupAdmin()) {
+    showToast("Only the group admin can reject join requests.", "error");
+    return;
+  }
 
-  groupCalendarFilter = "all";
-  renderPage("group");
-  showToast("You joined " + group.name + " as a worker.");
+  const request = findGroupRequest(email);
+  if (!request) return;
+
+  runBusy(button, "Rejecting...", function () {
+    removeGroupRequest(email);
+    if (!saveData()) return false;
+
+    renderPage("group");
+    showToast("Join request from " + request.name + " rejected.", "success");
+    announce("Join request from " + request.name + " rejected.");
+  });
 }
 
 /* Ask the visitor to accept the invitation, using the same popup the rest of
@@ -555,12 +795,13 @@ function openJoinGroupModal(group) {
   }
 
   modalEyebrow.textContent = "WORK GROUP";
-  modalTitle.textContent = "Join " + group.name;
+  modalTitle.textContent = "Request to join " + group.name;
 
   modalBody.innerHTML = `
     <p class="muted">
-      ${escapeHtml(group.ownerName)} invited you to join this work group. You
-      will join as a worker and share the group calendar and messages.
+      ${escapeHtml(group.ownerName)} invited you to this work group. Send a
+      request and the group admin will approve or reject it. Once approved you
+      become a worker and share the group calendar and messages.
     </p>
     <div class="field">
       <label for="joinName">Your name</label>
@@ -574,12 +815,12 @@ function openJoinGroupModal(group) {
     </div>
   `;
 
-  modalSave.textContent = "Join as worker";
+  modalSave.textContent = "Send join request";
   dialog.showModal();
 
   modalSave.onclick = function (clickEvent) {
     clickEvent.preventDefault();
-    joinGroup(group);
+    requestToJoinGroup(group);
   };
 }
 
@@ -594,17 +835,23 @@ function handleInviteLink() {
   const group = getGroup();
 
   if (!group || group.code !== code) {
-    showToast("That invite link is not valid. Ask your group admin for a new one.");
+    showToast("That invite link is not valid. Ask your group admin for a new one.", "error");
     return;
   }
 
   if (group.ownerEmail === currentEmail()) {
-    showToast("You are the group admin of this work group.");
+    showToast("You are the group admin of this work group.", "error");
     return;
   }
 
   if (findGroupMember(currentEmail())) {
-    showToast("You are already a member of this work group.");
+    showToast("You are already a member of this work group.", "error");
+    return;
+  }
+
+  if (findGroupRequest(currentEmail())) {
+    showToast("Your request is already waiting for the group admin to approve it.", "error");
+    renderPage("group");
     return;
   }
 
@@ -627,47 +874,75 @@ document.addEventListener("submit", function (event) {
     if (!group || !input) return;
 
     if (!isGroupMember()) {
-      showToast("Only group members can send messages.");
+      showToast("Only group members can send messages.", "error");
       return;
     }
 
     const text = input.value.trim();
     if (!text) return;
 
-    group.messages.push({
-      id: "message-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
-      email: currentEmail(),
-      name: data.profile.name || "Member",
-      text: text,
-      at: new Date().toISOString()
+    const sendButton = event.target.querySelector("button[type='submit']");
+
+    runBusy(sendButton, "Sending...", function () {
+      group.messages.push({
+        id: "message-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+        email: currentEmail(),
+        name: data.profile.name || "Member",
+        text: text,
+        at: new Date().toISOString()
+      });
+
+      if (!saveData()) return false;
+
+      /* Add just the new message. The thread is a live log, so redrawing
+         every older message would announce the whole conversation again. */
+      const thread = document.getElementById("groupMessages");
+      if (thread) {
+        const emptyNote = thread.querySelector(".chat-empty");
+        if (emptyNote) emptyNote.remove();
+
+        thread.insertAdjacentHTML(
+          "beforeend",
+          renderGroupMessageRow(group.messages[group.messages.length - 1])
+        );
+        thread.scrollTop = thread.scrollHeight;
+      }
+
+      input.value = "";
+      input.focus();
     });
-
-    saveData();
-
-    const thread = document.getElementById("groupMessages");
-    if (thread) {
-      thread.innerHTML = renderGroupMessages(group);
-      thread.scrollTop = thread.scrollHeight;
-    }
-
-    input.value = "";
-    input.focus();
     return;
   }
 
   if (event.target.id === "createGroupForm") {
     event.preventDefault();
-    createGroup();
+    createGroup(event.target.querySelector("button[type='submit']"));
   }
 });
 
-/* Clicks for the invite link, a fresh link, and the calendar chips. */
+/* Clicks for the admin queue, invite link, a fresh link, and the calendar
+   chips. Every admin action checks isGroupAdmin() again, so hiding the card
+   is not the only thing stopping a worker from approving people. */
 document.addEventListener("click", function (event) {
+  const approveButton = event.target.closest("[data-approve-request]");
+
+  if (approveButton) {
+    approveGroupRequest(approveButton.getAttribute("data-approve-request"), approveButton);
+    return;
+  }
+
+  const rejectButton = event.target.closest("[data-reject-request]");
+
+  if (rejectButton) {
+    rejectGroupRequest(rejectButton.getAttribute("data-reject-request"), rejectButton);
+    return;
+  }
+
   const copyButton = event.target.closest("[data-copy-invite]");
 
   if (copyButton) {
     if (!isGroupAdmin()) {
-      showToast("Only the group admin can share the invite link.");
+      showToast("Only the group admin can share the invite link.", "error");
       return;
     }
 
@@ -680,7 +955,7 @@ document.addEventListener("click", function (event) {
 
   if (newInviteButton) {
     if (!isGroupAdmin()) {
-      showToast("Only the group admin can invite coworkers.");
+      showToast("Only the group admin can invite coworkers.", "error");
       return;
     }
 
@@ -690,10 +965,13 @@ document.addEventListener("click", function (event) {
     const group = getGroup();
     if (!group) return;
 
-    group.code = createGroupCode();
-    saveData();
-    renderPage("group");
-    showToast("New invite link ready.");
+    runBusy(newInviteButton, "Generating...", function () {
+      group.code = createGroupCode();
+      if (!saveData()) return false;
+
+      renderPage("group");
+      showToast("New invite link ready.", "success");
+    });
     return;
   }
 
@@ -706,11 +984,9 @@ document.addEventListener("click", function (event) {
     groupCalendarFilter = calendarChip.getAttribute("data-group-calendar");
 
     document.querySelectorAll("[data-group-calendar]").forEach(function (chip) {
-      if (chip === calendarChip) {
-        chip.classList.add("is-active");
-      } else {
-        chip.classList.remove("is-active");
-      }
+      const isChosen = chip === calendarChip;
+      chip.classList.toggle("is-active", isChosen);
+      chip.setAttribute("aria-pressed", isChosen ? "true" : "false");
     });
 
     const list = document.getElementById("groupCalendarList");
@@ -721,5 +997,9 @@ document.addEventListener("click", function (event) {
 });
 
 /* Invite links are handled after every script (including app.js) has started,
-   so the dashboard is already on screen when the join popup opens. */
-window.addEventListener("load", handleInviteLink);
+   so the dashboard is already on screen when the join popup opens. The badge
+   is filled at the same moment, before the Co-workers page is first opened. */
+window.addEventListener("load", function () {
+  handleInviteLink();
+  updateGroupNavBadge();
+});

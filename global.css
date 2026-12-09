@@ -1,5 +1,5 @@
 /* ==========================================================================
-   YourBrand — global stylesheet
+   COVA — global stylesheet
 
    WHAT THIS FILE IS, IN PLAIN ENGLISH
    Every screen in this prototype gets its appearance from this one file. It
@@ -168,6 +168,41 @@ a {
    than inventing a new component.
    ========================================================================== */
 
+/* The first stop for Tab. It sits above the screen until it has focus, then
+   slides into view so a keyboard user can skip the whole side menu. */
+.skip-link {
+  position: absolute;
+  top: -90px;
+  left: 12px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: #242f40;
+  font-weight: 800;
+  transition: top 0.15s ease;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+/* One clear focus ring for every control, including buttons, links and the
+   calendar days. :focus-visible means it appears for keyboard users without
+   drawing a ring around something that was only clicked. */
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Headings receive focus from JavaScript when a page changes. They are not
+   interactive, so the ring is left off; the text itself tells the person
+   where they are. */
+.page-heading h1:focus,
+.calendar-month:focus {
+  outline: none;
+}
+
 /* Hidden from sight, still read aloud. Screen readers announce this text while
    sighted users never see it. It is deliberately not display:none, because
    that would hide it from screen readers as well. */
@@ -240,8 +275,72 @@ a {
 /* A search box that takes the spare width in the bar but stops growing at
    470px, so it stays comfortable on very wide monitors. */
 .topbar-search {
+  position: relative;
   width: min(100%, 470px);
   margin-left: auto;
+}
+
+/* The live results panel that drops under the search box. It floats above the
+   page instead of pushing the dashboard down. */
+.search-panel {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  left: 0;
+  z-index: 30;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 11px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: 0 16px 38px rgba(36, 47, 64, 0.18);
+}
+
+.search-panel-title {
+  margin: 0 0 8px;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.search-panel-list {
+  display: grid;
+  gap: 4px;
+}
+
+/* One result in the dropdown: kind label, title and a one-line detail. */
+.search-result {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  font: inherit;
+}
+
+.search-result:hover {
+  background: var(--color-surface-muted);
+}
+
+.search-result-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.search-result-main strong,
+.search-result-main small {
+  display: block;
+}
+
+.search-result-main small {
+  color: var(--color-muted);
+  font-size: 0.78rem;
 }
 
 /* The field inside that box: full width, pill-shaped, with its border, fill and
@@ -263,6 +362,28 @@ a {
   display: flex;
   align-items: center;
   gap: 9px;
+}
+
+/* A small count sits on the bell when announcements are unread. The full
+   count is also in the button's aria-label, so the badge itself is hidden
+   from screen readers. */
+.notification-button {
+  position: relative;
+}
+
+.bell-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 17px;
+  padding: 1px 4px;
+  border-radius: 999px;
+  background: var(--color-danger);
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
 }
 
 /* The account button: avatar plus name, with rounded "pill" corners. A radius
@@ -778,10 +899,35 @@ a {
   background: var(--color-surface-muted);
 }
 
+/* A day cell is a plain container now: it holds the day button and the event
+   buttons as siblings, so neither one is nested inside the other. */
 .calendar-day {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   min-height: 93px;
   text-align: left;
   vertical-align: top;
+}
+
+/* The number is the part that adds an event; it fills the cell width to keep
+   the whole day easy to click. */
+.calendar-day-add {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+/* The small stack of event buttons under the day number. */
+.day-events {
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
 }
 
 /* Days borrowed from the previous or next month: greyed out and sunk into the
@@ -809,16 +955,20 @@ a {
   display: block;
   width: 100%;
   overflow: hidden;
-  margin-top: 5px;
   padding: 3px 5px;
   border: 0;
   border-radius: 4px;
   background: #f4ecd4;
   color: #242f40;
+  font-family: inherit;
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.68rem;
+}
+
+.event-chip:hover {
+  background: #ecdfba;
 }
 
 /* A 6% wash of the brand gold whenever the pointer is over a day, so it is
@@ -1062,6 +1212,27 @@ a {
   transform: translateY(0);
 }
 
+/* Green for a completed action, red for one that failed. The text stays white
+   on both, and both colors are dark enough for readable contrast. */
+.toast.is-success {
+  background: #1f6b46;
+}
+
+.toast.is-error {
+  background: #8a2b2b;
+}
+
+/* Rows on the Updates page remember whether they have been read. */
+.list-row.is-read {
+  opacity: 0.72;
+}
+
+.update-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 /* ==========================================================================
    16. Visibility helpers
    Tiny switches the page scripts and the responsive rules flip on and off.
@@ -1128,6 +1299,10 @@ a {
     order: 4;
     width: 100%;
     max-width: none;
+  }
+
+  .search-panel {
+    max-height: 60vh;
   }
 
   .topbar-actions {
@@ -1507,6 +1682,25 @@ a {
   background: color-mix(in srgb, var(--color-primary) 16%, var(--color-surface));
 }
 
+/* Approve and Reject sit together at the end of an admin request row. */
+.request-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The admin dashboard has two numbers, not three, so it gets its own two-up
+   version of the stats grid. */
+.stats-grid.is-two-up {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 760px) {
+  .stats-grid.is-two-up .stat-card:last-child {
+    grid-column: auto;
+  }
+}
+
 /* The read-only invite link sitting beside its Copy button. */
 .invite-row {
   display: flex;
@@ -1576,4 +1770,175 @@ a {
 
 .chat-form .input {
   flex: 1;
+}
+
+.chat-empty {
+  margin: 0;
+}
+
+/* If the operating system asks for less motion, the decorative slide of the
+   skip link and other transitions stop instead of animating. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================================================
+   20. Account roles, requests and user management
+   The Requests and Users pages. Status colours come from the tokens in
+   section 1 wherever possible, so light and dark mode stay readable.
+   ========================================================================== */
+
+/* .sidebar-link sets display:flex, which would otherwise beat the browser's
+   own [hidden] rule and leave the admin-only Users link visible to everyone. */
+.sidebar-link[hidden] {
+  display: none;
+}
+
+/* Overview and Requests use four summary cards instead of three. */
+.stats-grid.is-four-up {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* Role labels on the Users page. Admin borrows the gold accent, manager a
+   cooler tint, and member stays quiet. */
+.role-pill.is-account-admin {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 18%, var(--color-surface));
+}
+
+.role-pill.is-account-manager {
+  border-color: color-mix(in srgb, #315fc8 55%, var(--color-border));
+  background: color-mix(in srgb, #315fc8 14%, var(--color-surface));
+}
+
+.role-pill.is-account-member {
+  color: var(--color-muted);
+}
+
+/* A request's status: waiting, allowed, turned down, or delivered. The text
+   always says the status, so colour is a reinforcement rather than the only
+   signal. */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.status-pill.is-pending {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 22%, var(--color-surface));
+}
+
+.status-pill.is-approved {
+  border-color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 18%, var(--color-surface));
+}
+
+.status-pill.is-rejected {
+  border-color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 16%, var(--color-surface));
+}
+
+.status-pill.is-complete {
+  border-color: var(--color-success);
+  background: var(--color-success);
+  color: #ffffff;
+}
+
+/* A request row keeps the status and its buttons together on the right. */
+.request-row {
+  align-items: flex-start;
+}
+
+.request-row-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+}
+
+.request-note {
+  margin-top: 4px;
+  max-width: 620px;
+  overflow-wrap: anywhere;
+}
+
+/* The invite form: three fields and a button on one row, wrapping on narrow
+   screens. Aligning the button to the field line keeps the labels level. */
+.user-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.user-form-submit .button {
+  min-height: 42px;
+}
+
+/* Role dropdowns in the team list should be as wide as their words, not the
+   whole row. */
+.role-select {
+  width: auto;
+  min-width: 118px;
+  min-height: 38px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.user-row .pill {
+  white-space: nowrap;
+}
+
+@media (max-width: 1050px) {
+  .stats-grid.is-four-up {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stats-grid.is-four-up .stat-card:last-child {
+    grid-column: auto;
+  }
+
+  .user-form-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .request-row {
+    flex-wrap: wrap;
+  }
+
+  .request-row-side {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .user-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .user-row {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 420px) {
+  .stats-grid.is-four-up {
+    grid-template-columns: 1fr;
+  }
 }

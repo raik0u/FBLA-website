@@ -15,16 +15,17 @@
 
   <!-- PAGE 03: DASHBOARD
        This is the page auth.js opens after signing in, and the page app.js
-       drives. Its frame never changes: the top bar, the left-hand menu, the
-       middle #pageContent area and the narrow icon rail on the right.
-       app.js replaces only the inside of #pageContent when you pick a page,
-       so every id it looks up below has to exist here. -->
+       drives. Its frame never changes: the top bar, the left-hand menu and
+       the middle #pageContent area. app.js replaces only the inside of
+       #pageContent when you pick a page, so every id it looks up below has
+       to exist here. -->
   <div class="app-shell">
-    <!-- TOP BAR: wordmark, search, notification bell and the signed-in chip.
-         The name and initials inside the chip are filled in by app.js. -->
+    <!-- TOP BAR: wordmark, centered search, notification badge and the
+         signed-in chip. The name and initials inside the chip are filled in
+         by app.js. -->
     <header class="app-topbar">
-      <button class="icon-button mobile-menu" id="mobileMenu" type="button"
-              aria-label="Toggle menu" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <button class="button button--secondary mobile-menu" id="mobileMenu" type="button"
+              aria-label="Toggle menu" aria-expanded="false" aria-controls="sidebar">Menu</button>
       <a class="brand" href="index.html">CO<span>VA</span></a>
       <div class="topbar-search">
         <label class="sr-only" for="globalSearch">Search the whole workspace</label>
@@ -40,9 +41,12 @@
         </div>
       </div>
       <div class="topbar-actions">
-        <button class="icon-button notification-button" id="notificationsButton" type="button" aria-label="Notifications">
-          <span aria-hidden="true">🔔</span>
-          <span class="bell-badge" id="notificationBadge" hidden aria-hidden="true"></span>
+        <!-- Notification badge: a text button with a count bubble on top.
+             It has no icon. app.js fills the count and hides it when zero. -->
+        <button class="notification-button" type="button" data-page="updates" id="notificationButton"
+                aria-label="Notifications">
+          <span class="notification-text">Notifications</span>
+          <span class="notification-badge" id="notificationBadge" hidden>0</span>
         </button>
         <button class="profile-chip" type="button" data-page="profile" aria-label="Open profile">
           <span class="avatar" id="topAvatar">A</span>
@@ -55,53 +59,72 @@
       <!-- SIDEBAR: the page menu. Each link carries data-page, which is the
            key app.js uses to choose the render function. -->
       <aside class="sidebar" id="sidebar" aria-label="Dashboard menu">
-        <p class="sidebar-heading">Workspace</p>
-        <nav class="sidebar-nav" aria-label="Workspace pages">
-          <button class="sidebar-link" type="button" data-page="overview">
-            <span class="nav-icon" aria-hidden="true">▣</span> Overview
+        <!-- WORKSPACE: its own section card, separate from the Account card.
+             Its heading is a button that drops the links below down or up. -->
+        <section class="sidebar-section" aria-labelledby="workspaceHeading">
+          <button class="sidebar-heading sidebar-toggle" type="button" id="workspaceHeading"
+                  aria-expanded="true" aria-controls="workspaceNav">
+            <span>Workspace</span>
+            <span class="sidebar-toggle-state">Hide</span>
           </button>
-          <button class="sidebar-link" type="button" data-page="calendar" id="calendarNavLink">
-            <span class="nav-icon" aria-hidden="true">▦</span> Calendar
-            <span class="nav-count" id="eventCount" aria-hidden="true">0</span>
-          </button>
-          <button class="sidebar-link" type="button" data-page="updates" id="updatesNavLink">
-            <span class="nav-icon" aria-hidden="true">✷</span> Updates
-            <span class="nav-count" id="updatesCount" hidden aria-hidden="true"></span>
-          </button>
-          <button class="sidebar-link" type="button" data-page="group" id="groupNavLink">
-            <span class="nav-icon" aria-hidden="true">👥</span> Co-workers
-            <span class="nav-count" id="groupRequestCount" hidden></span>
-          </button>
-          <button class="sidebar-link" type="button" data-page="saved">
-            <span class="nav-icon" aria-hidden="true">☆</span> Saved items
-          </button>
-          <button class="sidebar-link" type="button" data-page="resources">
-            <span class="nav-icon" aria-hidden="true">▤</span> Resources
-          </button>
-          <button class="sidebar-link" type="button" data-page="requests" id="requestsNavLink">
-            <span class="nav-icon" aria-hidden="true">✦</span> Requests
-            <span class="nav-count" id="requestsPendingCount" hidden></span>
-          </button>
-        </nav>
+          <nav class="sidebar-nav" id="workspaceNav" aria-label="Workspace pages">
+            <button class="sidebar-link" type="button" data-page="overview">
+              Overview
+            </button>
+            <button class="sidebar-link" type="button" data-page="calendar" id="calendarNavLink">
+              Calendar
+              <span class="nav-count" id="eventCount" aria-hidden="true">0</span>
+            </button>
+            <button class="sidebar-link" type="button" data-page="updates" id="updatesNavLink">
+              Updates
+              <span class="nav-count" id="updatesCount" hidden aria-hidden="true"></span>
+            </button>
+            <button class="sidebar-link" type="button" data-page="group" id="groupNavLink">
+              Co-workers
+              <span class="nav-count" id="groupRequestCount" hidden></span>
+            </button>
+            <button class="sidebar-link" type="button" data-page="group-messages">
+              Group messages
+            </button>
+            <button class="sidebar-link" type="button" data-page="saved">
+              Saved items
+            </button>
+            <button class="sidebar-link" type="button" data-page="resources">
+              Resources
+            </button>
+            <button class="sidebar-link" type="button" data-page="requests" id="requestsNavLink">
+              Requests
+              <span class="nav-count" id="requestsPendingCount" hidden></span>
+            </button>
+          </nav>
+        </section>
 
-        <p class="sidebar-heading sidebar-heading-spaced">Account</p>
-        <nav class="sidebar-nav" aria-label="Account pages">
-          <button class="sidebar-link" type="button" data-page="users" id="usersNavLink" hidden>
-            <span class="nav-icon" aria-hidden="true">⚑</span> Users
+        <!-- ACCOUNT: its own section card, separate from the Workspace card.
+             This heading is a drop-down button too. -->
+        <section class="sidebar-section" aria-labelledby="accountHeading">
+          <button class="sidebar-heading sidebar-toggle" type="button" id="accountHeading"
+                  aria-expanded="true" aria-controls="accountNav">
+            <span>Account</span>
+            <span class="sidebar-toggle-state">Hide</span>
           </button>
-          <button class="sidebar-link" type="button" data-page="messages">
-            <span class="nav-icon" aria-hidden="true">✉</span> Messages
-          </button>
-          <button class="sidebar-link" type="button" data-page="profile">
-            <span class="nav-icon" aria-hidden="true">☺</span> Profile
-          </button>
-          <button class="sidebar-link" type="button" data-page="settings">
-            <span class="nav-icon" aria-hidden="true">⚙</span> Settings
-          </button>
-          <button class="sidebar-link" type="button" data-page="help">
-            <span class="nav-icon" aria-hidden="true">?</span> Help &amp; support
-          </button>
-        </nav>
+          <nav class="sidebar-nav" id="accountNav" aria-label="Account pages">
+            <button class="sidebar-link" type="button" data-page="users" id="usersNavLink" hidden>
+              Users
+            </button>
+            <button class="sidebar-link" type="button" data-page="messages">
+              Messages
+            </button>
+            <button class="sidebar-link" type="button" data-page="profile">
+              Profile
+            </button>
+            <button class="sidebar-link" type="button" data-page="settings">
+              Settings
+            </button>
+            <button class="sidebar-link" type="button" data-page="help">
+              Help &amp; support
+            </button>
+          </nav>
+        </section>
 
         <!-- The signed-in person's card, pinned to the bottom of the menu. -->
         <div class="sidebar-bottom">
@@ -124,13 +147,6 @@
            content means a redraw does not erase the message mid-sentence. -->
       <div class="sr-only" id="pageStatus" role="status" aria-live="polite" aria-atomic="true"></div>
 
-      <!-- UTILITY RAIL: quick tools available from any page. -->
-      <aside class="utility-rail" aria-label="Quick tools">
-        <button class="icon-button" id="quickAddButton" type="button" aria-label="Add event">＋</button>
-        <button class="icon-button" type="button" data-page="messages" aria-label="Messages">✉</button>
-        <button class="icon-button" type="button" data-page="settings" aria-label="Settings">⚙</button>
-        <button class="icon-button" id="backToTop" type="button" aria-label="Back to top">↑</button>
-      </aside>
     </div>
   </div>
 
@@ -143,8 +159,8 @@
           <p class="eyebrow" id="modalEyebrow" aria-hidden="true">CALENDAR</p>
           <h2 id="modalTitle">Add calendar event</h2>
         </div>
-        <button class="icon-button" type="button" id="modalClose" aria-label="Close dialog"
-                onclick="document.getElementById('appModal').close()">×</button>
+        <button class="button button--secondary" type="button" id="modalClose" aria-label="Close dialog"
+                onclick="document.getElementById('appModal').close()">Close</button>
       </div>
       <div id="modalBody"></div>
       <div class="modal-actions">
@@ -160,6 +176,8 @@
 
   <!-- The work group page (Co-workers) is defined first so app.js can route
        to it, then app.js builds the pages and starts on the Overview. -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
   <script src="workgroup.js"></script>
   <script src="app.js"></script>
 </body>

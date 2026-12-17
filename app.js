@@ -443,7 +443,10 @@ function updateUserLabels() {
   setText("sideUserName", name);
   setText("topAvatar", initial);
   setText("sideAvatar", initial);
-  setText("eventCount", data.events.length);
+
+  /* Only events this person can see are counted. */
+  const visibleCount = visibleEvents().length;
+  setText("eventCount", visibleCount);
 
   /* The count next to "Calendar" is only visual, so the link itself carries
      a label that includes it for screen-reader users. */
@@ -451,28 +454,16 @@ function updateUserLabels() {
   if (calendarLink) {
     calendarLink.setAttribute(
       "aria-label",
-      "Calendar, " + data.events.length + (data.events.length === 1 ? " event" : " events")
+      "Calendar, " + visibleCount + (visibleCount === 1 ? " event" : " events")
     );
   }
 
-  /* Unread announcements feed the bell badge and the Updates menu count. */
+  /* Unread announcements feed the Updates menu count and the top-bar
+     notification badge. The badge is hidden when there is nothing new or
+     when notifications are turned off in Settings. */
   const unread = unreadUpdatesCount();
-  const bell = document.getElementById("notificationsButton");
-  const bellBadge = document.getElementById("notificationBadge");
   const updatesLink = document.getElementById("updatesNavLink");
   const updatesCount = document.getElementById("updatesCount");
-
-  if (bell) {
-    bell.setAttribute(
-      "aria-label",
-      unread === 0 ? "Notifications" : "Notifications, " + unread + " unread"
-    );
-  }
-
-  if (bellBadge) {
-    bellBadge.textContent = unread > 9 ? "9+" : String(unread);
-    bellBadge.hidden = unread === 0;
-  }
 
   if (updatesCount) {
     updatesCount.textContent = unread > 9 ? "9+" : String(unread);
@@ -488,6 +479,24 @@ function updateUserLabels() {
         "Updates, " + unread + (unread === 1 ? " unread announcement" : " unread announcements")
       );
     }
+  }
+
+  const notificationBadge = document.getElementById("notificationBadge");
+  const notificationButton = document.getElementById("notificationButton");
+  const showBadge = data.notifications !== false && unread > 0;
+
+  if (notificationBadge) {
+    notificationBadge.textContent = unread > 9 ? "9+" : String(unread);
+    notificationBadge.hidden = !showBadge;
+  }
+
+  if (notificationButton) {
+    notificationButton.setAttribute(
+      "aria-label",
+      showBadge
+        ? "Notifications, " + unread + (unread === 1 ? " unread announcement" : " unread announcements")
+        : "Notifications"
+    );
   }
 
   /* Keep the role label and the request badge in step too. */
@@ -537,6 +546,77 @@ function canManageUsers() {
 function canReviewRequests() {
   const role = currentRole();
   return role === "admin" || role === "manager";
+}
+
+/* The signed-in person's email, lowercased so comparisons are reliable. */
+function signedInEmail() {
+  return String(data.profile.email || "").trim().toLowerCase();
+}
+
+/* Admins and group admins can choose who sees a calendar event. */
+function canChooseEventAudience() {
+  if (currentRole() === "admin") return true;
+  if (typeof isGroupAdmin === "function" && isGroupAdmin()) return true;
+  return false;
+}
+
+/* Should this event show up for the signed-in person? Events without an
+   audience are for everybody. A "selected" event shows only for the people
+   on its visibleTo list, the person who created it, and admins. */
+function eventVisibleToMe(event) {
+  if (!event) return false;
+  if (!event.audience || event.audience === "everyone") return true;
+  if (currentRole() === "admin") return true;
+
+  const myEmail = signedInEmail();
+
+  if (event.createdBy && String(event.createdBy).trim().toLowerCase() === myEmail) {
+    return true;
+  }
+
+  if (Array.isArray(event.visibleTo)) {
+    for (let i = 0; i < event.visibleTo.length; i++) {
+      if (String(event.visibleTo[i]).trim().toLowerCase() === myEmail) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+/* The events the signed-in person is allowed to see. */
+function visibleEvents() {
+  return data.events.filter(eventVisibleToMe);
+}
+
+/* People an admin can pick for a specific event: the team directory plus the
+   work group members, with the signed-in person left out. */
+function getAudiencePeople() {
+  const myEmail = signedInEmail();
+  const people = [];
+  const seen = {};
+
+  function addPerson(name, email) {
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    if (!cleanEmail || cleanEmail === myEmail || seen[cleanEmail]) return;
+    seen[cleanEmail] = true;
+    people.push({ name: name || cleanEmail, email: cleanEmail });
+  }
+
+  const team = getTeam();
+  for (let i = 0; i < team.length; i++) {
+    addPerson(team[i].name, team[i].email);
+  }
+
+  const group = typeof getGroup === "function" ? getGroup() : null;
+  if (group) {
+    for (let i = 0; i < group.members.length; i++) {
+      addPerson(group.members[i].name, group.members[i].email);
+    }
+  }
+
+  return people;
 }
 
 /* A coloured label for an account role. */
@@ -780,10 +860,11 @@ function removeSavedById(itemId) {
 /* All events on one calendar day, in the order they were saved. */
 function getEventsForDate(isoDate) {
   const matches = [];
+  const events = visibleEvents();
 
-  for (let i = 0; i < data.events.length; i++) {
-    if (data.events[i].date === isoDate) {
-      matches.push(data.events[i]);
+  for (let i = 0; i < events.length; i++) {
+    if (events[i].date === isoDate) {
+      matches.push(events[i]);
     }
   }
 
@@ -904,7 +985,7 @@ function eventList(limit) {
      sorting so the saved order is not changed. A missing time sorts like an
      all-day event instead of turning the sort key into "undefined". */
   const today = todayISO();
-  const sortedEvents = data.events
+  const sortedEvents = visibleEvents()
     .filter(function (event) { return event.date >= today; })
     .sort(function (a, b) {
       const firstKey = a.date + (a.time || "");
@@ -924,16 +1005,17 @@ function eventList(limit) {
     const event = eventsToShow[i];
     const time = event.time || "All day";
     const notes = event.notes || "No notes";
+    const audienceNote = event.audience === "selected" ? " · Only selected people" : "";
 
     html += `
       <div class="list-row">
         <span class="pill blue">${escapeHtml(formatShortDate(event.date))}</span>
         <div class="list-row-main">
           <strong>${escapeHtml(event.title)}</strong>
-          <small>${escapeHtml(time)} · ${escapeHtml(notes)}</small>
+          <small>${escapeHtml(time)} · ${escapeHtml(notes)}${audienceNote}</small>
         </div>
-        <button class="icon-button" type="button" data-edit-event="${escapeHtml(event.id)}"
-                aria-label="Edit event ${escapeHtml(event.title)}" title="Edit event">✎</button>
+        <button class="button button--secondary" type="button" data-edit-event="${escapeHtml(event.id)}"
+                aria-label="Edit event ${escapeHtml(event.title)}" title="Edit event">Edit</button>
       </div>
     `;
   }
@@ -959,12 +1041,12 @@ function savedList(limit) {
 
     html += `
       <div class="list-row">
-        <span class="pill">☆ ${escapeHtml(item.category)}</span>
+        <span class="pill">${escapeHtml(item.category)}</span>
         <div class="list-row-main">
           <strong>${escapeHtml(item.title)}</strong>
           <small>${escapeHtml(item.description)}</small>
         </div>
-        <button class="icon-button" data-remove-saved="${escapeHtml(item.id)}" title="Remove saved item">×</button>
+        <button class="button button--secondary" type="button" data-remove-saved="${escapeHtml(item.id)}" title="Remove saved item">Remove</button>
       </div>
     `;
   }
@@ -981,7 +1063,7 @@ function savedList(limit) {
 /* ---------- Overview ---------- */
 
 function renderOverview() {
-  const addEventButton = `<button class="button" data-action="add-event">＋ Add event</button>`;
+  const addEventButton = `<button class="button" data-action="add-event">Add event</button>`;
 
   /* My requests that are still in play: waiting for a decision or approved
      but not yet handed over. */
@@ -996,7 +1078,7 @@ function renderOverview() {
     <div class="stats-grid is-four-up">
       <div class="stat-card">
         <span>Calendar events</span>
-        <strong>${data.events.length}</strong>
+        <strong>${visibleEvents().length}</strong>
       </div>
       <div class="stat-card">
         <span>My open requests</span>
@@ -1212,16 +1294,16 @@ function renderCalendar() {
     `;
   }
 
-  const addEventButton = `<button class="button" data-action="add-event">＋ Add event</button>`;
+  const addEventButton = `<button class="button" data-action="add-event">Add event</button>`;
 
   const calendarCard = contentCard(`
     <div class="calendar-top">
       <div class="toolbar">
         <button class="button button--secondary" type="button" data-calendar="prev"
-                aria-label="Previous month">←</button>
+                aria-label="Previous month">Previous</button>
         <button class="button button--secondary" type="button" data-calendar="today">Today</button>
         <button class="button button--secondary" type="button" data-calendar="next"
-                aria-label="Next month">→</button>
+                aria-label="Next month">Next</button>
       </div>
       <h2 class="calendar-month" id="calendarMonthHeading" tabindex="-1">${monthName}</h2>
     </div>
@@ -1282,7 +1364,7 @@ function isUpdateRead(updateId) {
   return Array.isArray(data.readUpdates) && data.readUpdates.indexOf(updateId) !== -1;
 }
 
-/* How many announcements are still unread, for the bell and the menu badge. */
+/* How many announcements are still unread, for the Updates menu badge. */
 function unreadUpdatesCount() {
   let count = 0;
 
@@ -1346,28 +1428,24 @@ function renderUpdates() {
 const resourceData = [
   {
     id: "r1",
-    icon: "📘",
     title: "Getting started guide",
     category: "Guide",
     description: "Learn the basics and set up your workspace."
   },
   {
     id: "r2",
-    icon: "⌨️",
     title: "Keyboard shortcuts",
     category: "Tip",
     description: "A quick list of shortcuts to help you work faster."
   },
   {
     id: "r3",
-    icon: "🗓️",
     title: "Planning your week",
     category: "Guide",
     description: "Simple ways to organize your calendar and priorities."
   },
   {
     id: "r4",
-    icon: "🔒",
     title: "Account safety",
     category: "Security",
     description: "Good practices for keeping your account secure."
@@ -1427,17 +1505,17 @@ function renderResourceCards(resources) {
     const alreadySaved = isResourceSaved(resource.id);
 
     let buttonClasses = "button";
-    let buttonText = "☆ Save item";
+    let buttonText = "Save item";
 
     if (alreadySaved) {
       buttonClasses = "button button--secondary";
-      buttonText = "★ Saved";
+      buttonText = "Saved";
     }
 
     cardsHtml += `
       <article class="resource-card" data-resource="${resource.id}">
         <span class="pill">${resource.category}</span>
-        <h3>${resource.icon} ${resource.title}</h3>
+        <h3>${resource.title}</h3>
         <p>${resource.description}</p>
         <button class="${buttonClasses}" type="button" data-save-resource="${resource.id}"
                 aria-pressed="${alreadySaved}">
@@ -1495,7 +1573,7 @@ function renderResources() {
 
   const resources = getVisibleResources();
 
-  const requestButton = `<button class="button" data-action="new-request">＋ Request a resource</button>`;
+  const requestButton = `<button class="button" data-action="new-request">Request a resource</button>`;
 
   return pageHeading("Resources", "Guides and useful information for your workspace.", requestButton)
     + `
@@ -1622,7 +1700,7 @@ function renderRequests() {
     rows = emptyState(reason + " Use \u201cRequest a resource\u201d to send one.");
   }
 
-  const newRequestButton = `<button class="button" data-action="new-request">＋ New request</button>`;
+  const newRequestButton = `<button class="button" data-action="new-request">New request</button>`;
 
   const scopeNote = canReviewRequests()
     ? "<p class=\"muted small\">You can review requests across the team. Approve or reject a pending request, then mark it complete when the resource is delivered.</p>"
@@ -1780,8 +1858,8 @@ function renderUsers() {
                 data-team-role="${escapeHtml(member.id)}">${options}</select>
         ${isYou
           ? "<span class=\"muted small\">Your account</span>"
-          : `<button class="icon-button" type="button" data-remove-user="${escapeHtml(member.id)}"
-                     aria-label="Remove ${escapeHtml(member.name)}" title="Remove user">×</button>`}
+          : `<button class="button button--secondary" type="button" data-remove-user="${escapeHtml(member.id)}"
+                     aria-label="Remove ${escapeHtml(member.name)}" title="Remove user">Remove</button>`}
       </div>
     `;
   }
@@ -2011,7 +2089,7 @@ const helpFaqs = [
   },
   {
     question: "How do I add a calendar event?",
-    answer: "Open Calendar and select Add event, or click any day in the calendar grid."
+    answer: "Open Calendar and select Add event, or click any day in the calendar grid. Admins can choose whether everybody or only selected people see the event."
   },
   {
     question: "How do I save a resource?",
@@ -2049,7 +2127,8 @@ const searchPages = [
   { title: "Overview", page: "overview", text: "Your dashboard summary: events, saved items, announcements and quick links.", keywords: "home dashboard start summary" },
   { title: "Calendar", page: "calendar", text: "Month grid, event list, add and edit events.", keywords: "dates schedule month meetings agenda" },
   { title: "Updates", page: "updates", text: "Announcements, tips and workspace changes, with saved read status.", keywords: "notifications news announcements" },
-  { title: "Co-workers", page: "group", text: "Work group members, admin join requests, invite links, shared calendar and messages.", keywords: "team group work chat workspace coworkers admin" },
+  { title: "Co-workers", page: "group", text: "Work group members with positions and status, admin join requests, invite links and shared calendar.", keywords: "team group work workspace coworkers admin position status" },
+  { title: "Group messages", page: "group-messages", text: "One shared message thread for your work group.", keywords: "team group work chat messages conversation" },
   { title: "Saved items", page: "saved", text: "Bookmarked resources and guides.", keywords: "bookmarks favorites saved" },
   { title: "Resources", page: "resources", text: "Guides, tips and security documents with category filters, sorting and resource requests.", keywords: "guides documents help library request" },
   { title: "Requests", page: "requests", text: "Ask for a resource and follow it through pending, approved, rejected and complete.", keywords: "request status pending approved rejected complete resource" },
@@ -2091,9 +2170,10 @@ function getSearchResults(query) {
     }
   }
 
-  /* Calendar events, including their notes. */
-  for (let i = 0; i < data.events.length; i++) {
-    const event = data.events[i];
+  /* Calendar events this person can see, including their notes. */
+  const events = visibleEvents();
+  for (let i = 0; i < events.length; i++) {
+    const event = events[i];
     const dateText = formatShortDate(event.date) + " " + formatLongDate(event.date);
     const haystack = event.title + " " + (event.notes || "") + " " + dateText + " " + (event.time || "");
 
@@ -2101,6 +2181,7 @@ function getSearchResults(query) {
 
     let detail = formatShortDate(event.date) + " · " + (event.time || "All day");
     if (event.notes) detail += " · " + event.notes;
+    if (event.audience === "selected") detail += " · Only selected people";
     add("Event", event.title, detail, "calendar");
   }
 
@@ -2178,9 +2259,11 @@ function getSearchResults(query) {
 
     for (let i = 0; i < group.members.length; i++) {
       const member = group.members[i];
+      const position = member.position || (member.role === "admin" ? "Group admin" : "Team member");
+      const status = typeof memberStatusLabel === "function" ? memberStatusLabel(member.status) : "Available";
 
-      if (matches(member.name + " " + member.email + " " + member.role)) {
-        add("Coworker", member.name, member.email + " · " + (member.role === "admin" ? "Group admin" : "Worker"), "group");
+      if (matches(member.name + " " + member.email + " " + member.role + " " + position + " " + status)) {
+        add("Coworker", member.name, member.email + " · " + position + " · " + status + " · " + (member.role === "admin" ? "Group admin" : "Worker"), "group");
       }
     }
 
@@ -2188,7 +2271,7 @@ function getSearchResults(query) {
       const message = group.messages[i];
 
       if (matches(message.name + " " + message.text)) {
-        add("Message", message.name, message.text, "group");
+        add("Message", message.name, message.text, "group-messages");
       }
     }
   }
@@ -2319,6 +2402,7 @@ function renderPage(page) {
     requests: renderRequests,
     users: renderUsers,
     group: renderWorkgroup,
+    "group-messages": renderGroupMessagesPage,
     search: renderSearchResults,
     profile: renderProfile,
     settings: renderSettings,
@@ -2350,7 +2434,8 @@ function renderPage(page) {
     }
   });
 
-  document.title = capitalize(page) + " | COVA";
+  const pageTitles = { "group-messages": "Group messages" };
+  document.title = (pageTitles[page] || capitalize(page)) + " | COVA";
 
   const sidebar = document.getElementById("sidebar");
   if (sidebar) {
@@ -2417,6 +2502,53 @@ function openEventModal(date, eventId) {
   const timeValue = isEditing ? eventToEdit.time : "09:00";
   const notesValue = isEditing ? eventToEdit.notes : "";
 
+  /* Only admins and group admins can choose who sees an event. Everyone else
+     adds events for the whole workspace. */
+  const canTarget = canChooseEventAudience();
+  let audienceHtml = "";
+
+  if (canTarget) {
+    const audienceValue = isEditing && eventToEdit.audience === "selected" ? "selected" : "everyone";
+    const selectedEmails = isEditing && Array.isArray(eventToEdit.visibleTo)
+      ? eventToEdit.visibleTo.map(function (email) { return String(email).trim().toLowerCase(); })
+      : [];
+    const people = getAudiencePeople();
+    let peopleHtml = "";
+
+    for (let i = 0; i < people.length; i++) {
+      const person = people[i];
+      const checked = selectedEmails.indexOf(person.email) !== -1 ? " checked" : "";
+
+      peopleHtml += `
+        <label class="check-row">
+          <input type="checkbox" name="eventPerson" value="${escapeHtml(person.email)}"${checked}>
+          <span>
+            <strong>${escapeHtml(person.name)}</strong>
+            <small class="muted">${escapeHtml(person.email)}</small>
+          </span>
+        </label>
+      `;
+    }
+
+    if (people.length === 0) {
+      peopleHtml = `<p class="muted small" style="margin:0">No other people are in the workspace yet. Add people on the Users page or Co-workers page first.</p>`;
+    }
+
+    audienceHtml = `
+      <div class="field">
+        <label for="eventAudience">Who can see this event?</label>
+        <select class="select" id="eventAudience">
+          <option value="everyone"${audienceValue === "everyone" ? " selected" : ""}>Everybody in the workspace</option>
+          <option value="selected"${audienceValue === "selected" ? " selected" : ""}>Specific people</option>
+        </select>
+      </div>
+      <div class="field" id="eventPeopleField"${audienceValue === "selected" ? "" : " hidden"}>
+        <label>Choose people</label>
+        <div class="check-list" id="eventPeopleList">${peopleHtml}</div>
+      </div>
+    `;
+  }
+
   let deleteButtonHtml = "";
   if (isEditing) {
     deleteButtonHtml = `
@@ -2447,10 +2579,21 @@ function openEventModal(date, eventId) {
       <textarea class="textarea" id="eventNotes"
                 placeholder="Optional details">${escapeHtml(notesValue)}</textarea>
     </div>
+    ${audienceHtml}
     ${deleteButtonHtml}
   `;
 
   dialog.showModal();
+
+  /* Show or hide the people list when the audience choice changes. */
+  const audienceSelect = document.getElementById("eventAudience");
+  const peopleField = document.getElementById("eventPeopleField");
+
+  if (audienceSelect && peopleField) {
+    audienceSelect.addEventListener("change", function () {
+      peopleField.hidden = audienceSelect.value !== "selected";
+    });
+  }
 
   /* The Save button already exists in the HTML, so it is reused each time
      the dialog opens. Assigning .onclick replaces the previous handler
@@ -2484,12 +2627,43 @@ function openEventModal(date, eventId) {
       return;
     }
 
+    /* Work out who can see the event. Non-admins keep the existing audience
+       when editing, and new events from them are for everybody. */
+    let audience = "everyone";
+    let visibleTo = [];
+
+    if (canTarget) {
+      const audienceChoice = document.getElementById("eventAudience");
+      audience = audienceChoice ? audienceChoice.value : "everyone";
+
+      if (audience === "selected") {
+        const checkedBoxes = document.querySelectorAll("input[name='eventPerson']:checked");
+
+        for (let i = 0; i < checkedBoxes.length; i++) {
+          visibleTo.push(checkedBoxes[i].value);
+        }
+
+        if (visibleTo.length === 0) {
+          showToast("Choose at least one person, or pick Everybody in the workspace.", "error");
+          const firstBox = document.querySelector("input[name='eventPerson']");
+          if (firstBox) firstBox.focus();
+          return;
+        }
+      }
+    } else if (isEditing) {
+      audience = eventToEdit.audience === "selected" ? "selected" : "everyone";
+      visibleTo = Array.isArray(eventToEdit.visibleTo) ? eventToEdit.visibleTo.slice() : [];
+    }
+
     const nextEvent = {
       id: isEditing ? eventToEdit.id : createEventId(),
       title: title,
       date: chosenDate,
       time: time,
-      notes: notes
+      notes: notes,
+      audience: audience,
+      visibleTo: visibleTo,
+      createdBy: isEditing && eventToEdit.createdBy ? eventToEdit.createdBy : signedInEmail()
     };
 
     runBusy(modalSave, "Saving...", function () {
@@ -2540,7 +2714,7 @@ function openEventModal(date, eventId) {
 /* renderPage() replaces the page HTML, so any button inside that HTML
    needs a fresh listener every time. This function does that job. */
 function bindPageEvents() {
-  /* Every "＋ Add event" button on the current page. */
+  /* Every "Add event" button on the current page. */
   document.querySelectorAll("[data-action='add-event']").forEach(function (button) {
     button.addEventListener("click", function () {
       openEventModal();
@@ -2554,7 +2728,7 @@ function bindPageEvents() {
     });
   });
 
-  /* Edit pencils in the event lists and the chips inside the calendar. */
+  /* Edit buttons in the event lists and the chips inside the calendar. */
   document.querySelectorAll("[data-edit-event]").forEach(function (button) {
     button.addEventListener("click", function () {
       openEventModal(todayISO(), button.getAttribute("data-edit-event"));
@@ -3027,6 +3201,29 @@ function setupPageLinks() {
   });
 }
 
+/* The Workspace and Account side menus fold away when their heading is pressed.
+   The heading button carries aria-controls, which names the list it opens. */
+function setupSidebarToggles() {
+  const toggles = document.querySelectorAll(".sidebar-toggle");
+
+  toggles.forEach(function (toggle) {
+    toggle.addEventListener("click", function () {
+      const nav = document.getElementById(toggle.getAttribute("aria-controls"));
+      if (!nav) return;
+
+      const willOpen = nav.hidden;
+      nav.hidden = !willOpen;
+      toggle.setAttribute("aria-expanded", willOpen ? "true" : "false");
+
+      const state = toggle.querySelector(".sidebar-toggle-state");
+      if (state) state.textContent = willOpen ? "Hide" : "Show";
+
+      const section = toggle.closest(".sidebar-section");
+      if (section) section.classList.toggle("is-collapsed", !willOpen);
+    });
+  });
+}
+
 function setupGlobalButtons() {
   /* Open and close the sidebar menu on a narrow screen. */
   const mobileMenu = document.getElementById("mobileMenu");
@@ -3037,35 +3234,6 @@ function setupGlobalButtons() {
 
       const isOpen = sidebar.classList.toggle("open");
       mobileMenu.setAttribute("aria-expanded", isOpen ? "true" : "false");
-    });
-  }
-
-  /* The "+" button opens a new event from any page. */
-  const quickAddButton = document.getElementById("quickAddButton");
-  if (quickAddButton) {
-    quickAddButton.addEventListener("click", function () {
-      openEventModal();
-    });
-  }
-
-  /* Back to the top of the page. */
-  const backToTop = document.getElementById("backToTop");
-  if (backToTop) {
-    backToTop.addEventListener("click", function () {
-      scrollToTop();
-    });
-  }
-
-  /* The bell: if notifications are off, say so. Otherwise show Updates. */
-  const notificationsButton = document.getElementById("notificationsButton");
-  if (notificationsButton) {
-    notificationsButton.addEventListener("click", function () {
-      if (!data.notifications) {
-        showToast("Notifications are turned off in Settings.");
-        return;
-      }
-
-      renderPage("updates");
     });
   }
 
@@ -3202,6 +3370,7 @@ function setupGlobalButtons() {
 
 /* Connect the controls that never get redrawn. */
 setupPageLinks();
+setupSidebarToggles();
 setupGlobalButtons();
 
 /* Apply the saved theme, save the loaded data once, and draw the

@@ -30,6 +30,24 @@
    "all" means every member's events combined. */
 let groupCalendarFilter = "all";
 
+/* The three status choices a group member can show to the rest of the team. */
+const MEMBER_STATUSES = {
+  available: { label: "Available" },
+  busy: { label: "Busy" },
+  away: { label: "Away" }
+};
+
+/* The readable label for a member's status. */
+function memberStatusLabel(status) {
+  return MEMBER_STATUSES[status] ? MEMBER_STATUSES[status].label : "Available";
+}
+
+/* The coloured status pill shown beside a coworker's position. */
+function memberStatusPill(status) {
+  const safeStatus = MEMBER_STATUSES[status] ? status : "available";
+  return `<span class="status-pill is-member-${safeStatus}">${MEMBER_STATUSES[safeStatus].label}</span>`;
+}
+
 
 /* ==========================================================================
    1. SMALL HELPERS FOR THE GROUP
@@ -50,6 +68,19 @@ function getGroup() {
 
   /* Groups created before the approval feature have no requests list yet. */
   if (!Array.isArray(data.group.requests)) data.group.requests = [];
+
+  /* Older members have no position or status yet, so give them safe defaults. */
+  for (let i = 0; i < data.group.members.length; i++) {
+    const member = data.group.members[i];
+
+    if (!member.position) {
+      member.position = member.role === "admin" ? "Group admin" : "Team member";
+    }
+
+    if (!MEMBER_STATUSES[member.status]) {
+      member.status = "available";
+    }
+  }
 
   return data.group;
 }
@@ -208,6 +239,11 @@ function renderCreateGroupPage() {
             <input class="input" id="groupName" maxlength="40"
                    placeholder="e.g. Acme design studio" required>
           </div>
+          <div class="field" style="max-width:420px">
+            <label for="groupPosition">Your position (optional)</label>
+            <input class="input" id="groupPosition" maxlength="40"
+                   placeholder="e.g. Team lead">
+          </div>
           <button class="button" type="submit">Create work group</button>
         </form>
         <hr>
@@ -362,7 +398,7 @@ function renderAdminDashboard(group) {
     `);
 }
 
-/* Everyone in the group, with their role. */
+/* Everyone in the group, with their position, status and role. */
 function renderGroupMembers(group) {
   let rows = "";
 
@@ -370,6 +406,8 @@ function renderGroupMembers(group) {
     const member = group.members[i];
     const isYou = member.email === currentEmail();
     const youTag = isYou ? ' <span class="muted small">(you)</span>' : "";
+    const position = member.position || (member.role === "admin" ? "Group admin" : "Team member");
+    const status = member.status || "available";
 
     rows += `
       <div class="list-row">
@@ -377,16 +415,57 @@ function renderGroupMembers(group) {
         <div class="list-row-main">
           <strong>${escapeHtml(member.name)}${youTag}</strong>
           <small>${escapeHtml(member.email)}</small>
+          <small>${escapeHtml(position)}</small>
         </div>
-        ${rolePill(member.role)}
+        <div class="member-tags">
+          ${memberStatusPill(status)}
+          ${rolePill(member.role)}
+        </div>
       </div>
     `;
   }
 
   return contentCard(`
-      <h2>Members &amp; roles</h2>
-      <p class="muted small">The group admin approves new workers and is the only person who can invite them.</p>
+      <h2>Members, positions &amp; status</h2>
+      <p class="muted small">Each person sets their own position and status below. The group admin approves new workers and is the only person who can invite them.</p>
       <div class="list">${rows}</div>
+    `);
+}
+
+/* The small card where the signed-in member sets their own position and
+   status. Everyone in the group can see these details on the members list. */
+function renderMyStatusCard(group) {
+  const me = findGroupMember(currentEmail());
+  if (!me) return "";
+
+  const position = me.position || "Team member";
+  const status = me.status || "available";
+  let options = "";
+
+  for (const key in MEMBER_STATUSES) {
+    const selected = key === status ? " selected" : "";
+    options += `<option value="${key}"${selected}>${MEMBER_STATUSES[key].label}</option>`;
+  }
+
+  return contentCard(`
+      <h2>Your status</h2>
+      <p class="muted small">Your position and status are shown to the rest of the group on the Co-workers page.</p>
+      <form id="myStatusForm">
+        <div class="status-form-grid">
+          <div class="field">
+            <label for="myPosition">Position</label>
+            <input class="input" id="myPosition" maxlength="40"
+                   value="${escapeHtml(position)}" placeholder="e.g. Designer">
+          </div>
+          <div class="field">
+            <label for="myStatus">Status</label>
+            <select class="select" id="myStatus">${options}</select>
+          </div>
+          <div class="field user-form-submit">
+            <button class="button" type="submit">Save status</button>
+          </div>
+        </div>
+      </form>
     `);
 }
 
@@ -434,6 +513,7 @@ function renderWorkerNote(group) {
 /* One member's events, or every member's events when the filter is "all". */
 function renderGroupCalendarList(group) {
   const rows = [];
+  const seenEventIds = {};
 
   for (let i = 0; i < group.members.length; i++) {
     const member = group.members[i];
@@ -453,7 +533,20 @@ function renderGroupCalendarList(group) {
     }
 
     for (let j = 0; j < events.length; j++) {
-      rows.push({ event: events[j], owner: member.name });
+      const event = events[j];
+
+      /* Specific events only show for the people allowed to see them. */
+      if (typeof eventVisibleToMe === "function" && !eventVisibleToMe(event)) {
+        continue;
+      }
+
+      /* The same event can sit in more than one member's copy, so show it
+         only once. */
+      const eventKey = event.id || (event.title + "|" + event.date + "|" + (event.time || ""));
+      if (seenEventIds[eventKey]) continue;
+      seenEventIds[eventKey] = true;
+
+      rows.push({ event: event, owner: member.name });
     }
   }
 
@@ -558,10 +651,20 @@ function renderGroupMessages(group) {
   return html;
 }
 
-/* The group chat card: the thread plus the box for a new message. */
-function renderGroupMessagesCard(group) {
+/* The group chat card: the thread plus the box for a new message. Pass true
+   for showOpenLink when the card sits on the Co-workers page, so people can
+   jump to the full Group messages page. */
+function renderGroupMessagesCard(group, showOpenLink) {
+  const header = showOpenLink
+    ? `<div class="toolbar" style="margin-bottom:8px">
+         <h2 style="margin:0">Group messages</h2>
+         <span class="spacer"></span>
+         <button class="button button--secondary" type="button" data-page="group-messages">Open group messages</button>
+       </div>`
+    : `<h2>Group messages</h2>`;
+
   return contentCard(`
-      <h2>Group messages</h2>
+      ${header}
       <div class="group-chat" id="groupMessages" role="log"
            aria-label="Group messages" aria-live="polite" aria-relevant="additions">
         ${renderGroupMessages(group)}
@@ -573,6 +676,34 @@ function renderGroupMessagesCard(group) {
         <button class="button" type="submit" aria-label="Send message">Send</button>
       </form>
     `);
+}
+
+/* The full Group messages page, opened from the Workspace section of the
+   sidebar. It shows the same shared thread on a page of its own. */
+function renderGroupMessagesPage() {
+  const group = getGroup();
+
+  if (!group) {
+    return pageHeading("Group messages", "One shared message thread for your work group.")
+      + contentCard(`
+          <h2>No work group yet</h2>
+          <p class="muted">Create or join a work group on the Co-workers page to start group messages.</p>
+          <button class="button" type="button" data-page="group">Open Co-workers</button>
+        `);
+  }
+
+  if (!isGroupMember()) {
+    return pageHeading("Group messages", "One shared message thread for your work group.")
+      + contentCard(`
+          <h2>${escapeHtml(group.name)}</h2>
+          <p class="muted">Only group members can read and send group messages. Ask ${escapeHtml(group.ownerName)} for an invite link, or open the Co-workers page to check your join request.</p>
+          <button class="button" type="button" data-page="group">Open Co-workers</button>
+        `);
+  }
+
+  return pageHeading("Group messages", "One shared message thread for " + escapeHtml(group.name) + ".")
+    + renderGroupBanner(group)
+    + renderGroupMessagesCard(group, false);
 }
 
 /* Copy the current calendar into this member's saved membership, so coworkers
@@ -615,10 +746,11 @@ function renderWorkgroup() {
   return pageHeading("Co-workers", "Your work group, its shared calendar and messages.")
     + renderGroupBanner(group)
     + (isGroupAdmin() ? renderAdminDashboard(group) : "")
+    + renderMyStatusCard(group)
     + renderGroupMembers(group)
     + (isGroupAdmin() ? renderInviteCard(group) : renderWorkerNote(group))
     + renderGroupCalendarCard(group)
-    + renderGroupMessagesCard(group);
+    + renderGroupMessagesCard(group, true);
 }
 
 
@@ -643,6 +775,8 @@ function createGroup(button) {
   const email = currentEmail();
   const personName = data.profile.name || "Workspace owner";
   const now = new Date().toISOString();
+  const positionInput = document.getElementById("groupPosition");
+  const position = positionInput && positionInput.value.trim() ? positionInput.value.trim() : "Group admin";
 
   runBusy(button, "Creating...", function () {
     data.group = {
@@ -657,6 +791,8 @@ function createGroup(button) {
           email: email,
           name: personName,
           role: "admin",
+          position: position,
+          status: "available",
           joinedAt: now,
           calendar: data.events.map(function (event) {
             return Object.assign({}, event);
@@ -702,9 +838,13 @@ function requestToJoinGroup(group) {
   const modalSave = document.getElementById("modalSave");
 
   const finishRequest = function () {
+    const positionInput = document.getElementById("joinPosition");
+    const position = positionInput && positionInput.value.trim() ? positionInput.value.trim() : "Team member";
+
     group.requests.push({
       email: email,
       name: data.profile.name || email,
+      position: position,
       requestedAt: new Date().toISOString()
     });
 
@@ -747,6 +887,8 @@ function approveGroupRequest(email, button) {
       email: request.email,
       name: request.name,
       role: "worker",
+      position: request.position || "Team member",
+      status: "available",
       joinedAt: new Date().toISOString(),
       calendar: []
     });
@@ -808,10 +950,15 @@ function openJoinGroupModal(group) {
       <input class="input" id="joinName" readonly
              value="${escapeHtml(data.profile.name || "")}">
     </div>
-    <div class="field" style="margin-bottom:0">
+    <div class="field">
       <label for="joinEmail">Your email</label>
       <input class="input" id="joinEmail" readonly
              value="${escapeHtml(data.profile.email || "")}">
+    </div>
+    <div class="field" style="margin-bottom:0">
+      <label for="joinPosition">Your position (optional)</label>
+      <input class="input" id="joinPosition" maxlength="40"
+             placeholder="e.g. Designer">
     </div>
   `;
 
@@ -865,6 +1012,37 @@ function handleInviteLink() {
 
 /* A message sent in the group thread. */
 document.addEventListener("submit", function (event) {
+  if (event.target.id === "myStatusForm") {
+    event.preventDefault();
+
+    const group = getGroup();
+    if (!group || !isGroupMember()) {
+      showToast("Only group members can change their status.", "error");
+      return;
+    }
+
+    const member = findGroupMember(currentEmail());
+    const positionInput = document.getElementById("myPosition");
+    const statusInput = document.getElementById("myStatus");
+    const saveButton = event.target.querySelector("button[type='submit']");
+
+    if (!member) return;
+
+    const position = positionInput ? positionInput.value.trim() : "";
+    const status = statusInput && MEMBER_STATUSES[statusInput.value] ? statusInput.value : "available";
+
+    runBusy(saveButton, "Saving...", function () {
+      member.position = position || "Team member";
+      member.status = status;
+
+      if (!saveData()) return false;
+
+      renderPage("group");
+      showToast("Your position and status were saved.", "success");
+    });
+    return;
+  }
+
   if (event.target.id === "groupMessageForm") {
     event.preventDefault();
 

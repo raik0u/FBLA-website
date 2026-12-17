@@ -48,8 +48,8 @@
    18. Auth pages
    19. Work group
 
-   Brand colors: charcoal #363636 · navy #242f40 · gold #cca43b
-   Light gray #e5e5e5 · white #ffffff
+   Light theme colors: charcoal #33373d · blue #3d6ea8
+   White #ffffff · soft blue-gray #edf2f8
    ========================================================================== */
 
 /* ==========================================================================
@@ -60,13 +60,15 @@
    editing one line here restyles everything that uses it. This is the file's
    single source of truth for how the brand looks.
 
-     --color-primary        brand gold: buttons, active links, focus rings
+     --color-primary        brand blue: buttons, active links, focus rings
      --color-page           gray behind the page
      --color-surface        white cards, panels and input fields
      --color-surface-muted  slightly darker fill for quiet areas and chips
      --color-text           body and heading text
      --color-muted          secondary text: captions, hints, timestamps
      --color-border         hairline borders around cards, inputs and cells
+     --color-link           links inside the sign-in and create-account pages
+     --page-background      soft white and blue wash behind every page
      --color-success        confirmation states
      --color-danger         error states and destructive actions
      --font-family          the typeface used everywhere
@@ -77,16 +79,41 @@
    ========================================================================== */
 
 :root {
-  --color-primary: #cca43b;
-  --color-primary-hover: #b18d2d;
-  --color-page: #e5e5e5;
+  --color-primary: #3d6ea8;
+  --color-primary-hover: #315a8b;
+  --color-page: #edf2f8;
   --color-surface: #ffffff;
-  --color-surface-muted: #f2f1ed;
-  --color-text: #242f40;
-  --color-muted: #68717d;
-  --color-border: #d7d7d5;
-  --color-success: #477653;
+  --color-surface-muted: #f3f7fb;
+  --color-text: #33373d;
+  --color-muted: #667282;
+  --color-border: #d7e1ed;
+  --color-link: #2f5a8c;
+  --color-success: #3f7d5a;
   --color-danger: #a94442;
+
+  /* The light theme background is a soft white and blue wash, like the COVA
+     presentation slide: pale blue light in the middle, a touch of green at
+     the lower right, and cool off-white around the edges. The dark theme
+     swaps this one value for plain black. */
+  --page-background:
+    radial-gradient(circle at 12% 10%, rgba(64, 116, 184, 0.42), transparent 42%),
+    radial-gradient(circle at 68% 38%, rgba(64, 116, 184, 0.52), transparent 50%),
+    radial-gradient(circle at 88% 82%, rgba(110, 166, 146, 0.30), transparent 44%),
+    linear-gradient(135deg, #dfeaf8 0%, #c8dcf3 52%, #d9e4f2 100%);
+
+  /* Blue gradient accents used on the top bar, cards, buttons and fields.
+     Dark mode swaps the surfaces below, while the blue button gradient stays
+     the same so the brand still reads clearly. */
+  --accent-gradient: linear-gradient(135deg, #3f73b0 0%, #315f97 55%, #264d7c 100%);
+  --accent-gradient-hover: linear-gradient(135deg, #33629b 0%, #234875 100%);
+  --topbar-gradient: linear-gradient(135deg, #ffffff 0%, #eef5fd 55%, #dbe9fa 100%);
+  --surface-gradient: linear-gradient(180deg, #ffffff 0%, #eff5fd 100%);
+  --field-gradient: linear-gradient(135deg, #f0f6fd 0%, #e2edfb 100%);
+  --welcome-gradient: linear-gradient(135deg, #ffffff 0%, #dcebfa 100%);
+
+  /* The thin blue line that runs along the top bar, side panel headings and
+     the top of each content card. */
+  --blue-line-gradient: linear-gradient(90deg, #27507f 0%, #4f86c4 48%, #9fc4ec 100%);
 
   --font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
@@ -105,8 +132,8 @@
    When the page element carries data-theme="dark", the browser swaps in the
    values below in place of the light ones from section 1. Nothing else in
    this file has to know: the same rules then produce dark panels with light
-   text. Only the surface colors change — the gold accent stays put so the
-   brand stays recognizable either way.
+   text. Only the surfaces change — the blue accent stays put so the brand
+   stays recognizable either way.
    ========================================================================== */
 
 [data-theme="dark"] {
@@ -116,6 +143,12 @@
   --color-text: #ffffff;
   --color-muted: #d0d2d5;
   --color-border: #555b64;
+  --color-link: #9dc2f2;
+  --page-background: #000000;
+  --topbar-gradient: linear-gradient(135deg, #363636 0%, #343b44 100%);
+  --surface-gradient: linear-gradient(180deg, #363636 0%, #343a42 100%);
+  --field-gradient: linear-gradient(135deg, #41464e 0%, #3b4048 100%);
+  --welcome-gradient: linear-gradient(135deg, #363636 0%, #39414b 100%);
   --shadow: 0 12px 36px rgba(0, 0, 0, 0.2);
 }
 
@@ -134,8 +167,10 @@
 /* The page background, base typeface and default text color. All three come
    from section 1, which is why dark mode takes effect without extra rules. */
 body {
+  min-height: 100vh;
   margin: 0;
-  background: var(--color-page);
+  background: var(--page-background);
+  background-attachment: fixed;
   color: var(--color-text);
   font-family: var(--font-family);
   line-height: 1.5;
@@ -178,7 +213,7 @@ a {
   padding: 10px 16px;
   border-radius: var(--radius-md);
   background: var(--color-primary);
-  color: #242f40;
+  color: #ffffff;
   font-weight: 800;
   transition: top 0.15s ease;
 }
@@ -246,22 +281,39 @@ a {
   padding: 22px 0;
 }
 
-/* The bar itself: a white card holding the wordmark, search and account. */
+/* The bar itself: a card holding the wordmark, centered search, notification
+   badge and account chip. Three grid columns keep the search in the middle
+   of the bar: a flexible left column, the search, and a flexible right one. */
 .app-topbar {
-  display: flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 470px) 1fr;
   min-height: 68px;
   align-items: center;
   gap: 16px;
   padding: 12px 18px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--topbar-gradient);
   box-shadow: 0 4px 18px rgba(36, 47, 64, 0.06);
 }
 
-/* The logo text. The nested span rule below paints the second half of the
-   wordmark in the brand gold. */
+/* A thin blue gradient line along the bottom edge of the top bar. The
+   pseudo-element covers the whole border box and inherits the bar's rounded
+   corners, so the line follows the curve exactly and never sticks out. */
+.app-topbar::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: var(--blue-line-gradient) left bottom / 100% 4px no-repeat;
+  pointer-events: none;
+}
+
+/* The logo text. The wordmark is one charcoal color, like the COVA title on
+   the presentation slide. */
 .brand {
+  justify-self: start;
   font-size: 1.2rem;
   font-weight: 850;
   letter-spacing: -0.04em;
@@ -269,15 +321,15 @@ a {
 }
 
 .brand span {
-  color: var(--color-primary);
+  color: inherit;
 }
 
-/* A search box that takes the spare width in the bar but stops growing at
-   470px, so it stays comfortable on very wide monitors. */
+/* The centered search box. The grid column caps it at 470px, so it stays
+   comfortable on very wide monitors. */
 .topbar-search {
   position: relative;
-  width: min(100%, 470px);
-  margin-left: auto;
+  width: 100%;
+  min-width: 0;
 }
 
 /* The live results panel that drops under the search box. It floats above the
@@ -353,37 +405,58 @@ a {
   padding: 0 15px;
   border: 1px solid var(--color-border);
   border-radius: 999px;
-  background: var(--color-page);
+  background: var(--field-gradient);
   color: var(--color-text);
   outline: none;
+}
+
+.topbar-search input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 14%, transparent);
 }
 
 .topbar-actions {
   display: flex;
   align-items: center;
+  justify-self: end;
   gap: 9px;
 }
 
-/* A small count sits on the bell when announcements are unread. The full
-   count is also in the button's aria-label, so the badge itself is hidden
-   from screen readers. */
+/* The notification button is plain text with a count bubble on its top-right
+   corner. It has no icon. The full count is also in the button's aria-label,
+   so the badge itself is hidden from screen readers. */
 .notification-button {
   position: relative;
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--surface-gradient);
+  color: var(--color-text);
+  font-size: 0.82rem;
+  font-weight: 700;
 }
 
-.bell-badge {
+.notification-button:hover {
+  background: var(--color-surface-muted);
+}
+
+.notification-badge {
   position: absolute;
-  top: -3px;
-  right: -3px;
-  min-width: 17px;
-  padding: 1px 4px;
+  top: -7px;
+  right: -6px;
+  min-width: 19px;
+  padding: 1px 5px;
   border-radius: 999px;
   background: var(--color-danger);
   color: #ffffff;
-  font-size: 0.62rem;
+  font-size: 0.64rem;
   font-weight: 800;
-  line-height: 1.35;
+  line-height: 1.4;
   text-align: center;
+  box-shadow: 0 2px 6px rgba(36, 47, 64, 0.18);
 }
 
 /* The account button: avatar plus name, with rounded "pill" corners. A radius
@@ -395,12 +468,12 @@ a {
   padding: 3px 10px 3px 3px;
   border: 1px solid var(--color-border);
   border-radius: 999px;
-  background: var(--color-surface);
+  background: var(--surface-gradient);
   color: var(--color-text);
   font-weight: 650;
 }
 
-/* The round initials bubble inside the account chip. The pale gold #f4ecd4 is
+/* The round initials bubble inside the account chip. The pale blue #dce8f7 is
    a hand-picked shade with no token of its own; the same tint is reused for the
    calendar chips and the large profile avatar. */
 .avatar {
@@ -410,17 +483,17 @@ a {
   flex: 0 0 auto;
   place-items: center;
   border-radius: 50%;
-  background: #f4ecd4;
-  color: #242f40;
+  background: #dce8f7;
+  color: #2f4a6b;
   font-weight: 800;
 }
 
-/* The dashboard's three columns side by side: the fixed-width menu, the
-   flexible content area, and a narrow 48px strip of icons. "minmax(0, 1fr)"
-   means "take whatever room is left, and shrink rather than overflow". */
+/* The dashboard's two columns side by side: the fixed-width menu and the
+   flexible content area. "minmax(0, 1fr)" means "take whatever room is left,
+   and shrink rather than overflow". */
 .app-layout {
   display: grid;
-  grid-template-columns: var(--sidebar-width) minmax(0, 1fr) 48px;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   gap: 17px;
   margin-top: 17px;
   align-items: start;
@@ -433,39 +506,83 @@ a {
    ========================================================================== */
 
 /* One shared surface look — border, rounded corners, white fill, soft shadow —
-   applied to the menu, the content cards and the icon rail together, so they
-   read as the same family of objects instead of three separate designs. */
-.sidebar,
-.content-card,
-.utility-rail {
+   applied to each sidebar section, the signed-in card and the content cards
+   together, so they read as the same family of objects. */
+.sidebar-section,
+.sidebar-bottom,
+.content-card {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--surface-gradient);
   box-shadow: 0 4px 18px rgba(36, 47, 64, 0.06);
 }
 
-/* Stays put at the top of the window while the content beside it scrolls, and
-   stretches to (almost) the full window height so it never floats mid-page. */
+/* The sidebar is a stack of separate cards: Workspace, Account, then the
+   signed-in person at the bottom. The outer element has no card look of its
+   own, so the gap between the groups is easy to see. It stays put at the top
+   of the window while the content beside it scrolls, and stretches to (almost)
+   the full window height so it never floats mid-page. */
 .sidebar {
   position: sticky;
   top: 18px;
   display: flex;
   min-height: calc(100vh - 125px);
   flex-direction: column;
-  padding: 15px 11px;
+  gap: 12px;
+}
+
+/* One card holding a section heading and its links. */
+.sidebar-section {
+  padding: 13px 10px 11px;
 }
 
 .sidebar-heading {
-  margin: 5px 10px 10px;
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 8px 11px;
+  border: 0;
+  background: transparent;
   color: var(--color-muted);
   font-size: 0.69rem;
   font-weight: 850;
   letter-spacing: 0.12em;
+  text-align: left;
   text-transform: uppercase;
 }
 
-.sidebar-heading-spaced {
-  margin-top: 25px;
+/* The blue gradient line under "Workspace" and "Account". It matches the
+   line on the top bar and content cards. */
+.sidebar-heading::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--blue-line-gradient);
+}
+
+.sidebar-heading:hover {
+  color: var(--color-primary);
+}
+
+.sidebar-toggle-state {
+  color: var(--color-primary);
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+/* When a section is folded away, drop the extra space under its heading. */
+.sidebar-section.is-collapsed {
+  padding-bottom: 3px;
 }
 
 .sidebar-nav {
@@ -475,7 +592,7 @@ a {
 
 /* Nav links: a link is just a button in disguise, hence border:0 and a
    transparent background. The active page and the hovered link share one look.
-   color-mix blends 10% of the brand gold with transparency, so the highlight
+   color-mix blends 10% of the brand blue with transparency, so the highlight
    stays tinted correctly if the brand color ever changes. */
 .sidebar-link {
   display: flex;
@@ -494,32 +611,37 @@ a {
 
 .sidebar-link:hover,
 .sidebar-link.is-active {
-  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-primary) 15%, transparent),
+    color-mix(in srgb, var(--color-primary) 6%, transparent)
+  );
   color: var(--color-primary);
 }
 
-.nav-icon {
-  width: 20px;
-  text-align: center;
-  font-size: 1.05rem;
-}
-
 /* The small badge holding an unread count, sitting against the right edge
-   because margin-left:auto absorbs the free space. 999px radius = pill shape. */
+   because margin-left:auto absorbs the free space. 999px radius = pill shape.
+   A deep blue fill with white text makes the count easy to spot. */
 .nav-count {
   margin-left: auto;
-  padding: 1px 7px;
+  min-width: 22px;
+  padding: 2px 7px;
   border-radius: 999px;
-  background: var(--color-surface-muted);
+  background: linear-gradient(135deg, #2f5b8d, #1f4270);
+  color: #ffffff;
   font-size: 0.72rem;
+  font-weight: 850;
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(23, 45, 78, 0.28);
 }
 
 /* Pinned to the bottom of the menu; margin-top:auto pushes it down there
-   instead of letting it float under the links. */
+   instead of letting it float under the links. It has the same card look as
+   the two sections above so it reads as its own piece too. */
 .sidebar-bottom {
   margin-top: auto;
-  padding: 16px 7px 4px;
-  border-top: 1px solid var(--color-border);
+  padding: 13px 12px 10px;
 }
 
 .mini-user {
@@ -587,6 +709,10 @@ a {
   text-transform: uppercase;
 }
 
+.page-heading .eyebrow {
+  color: var(--color-primary);
+}
+
 .page-heading h1 {
   margin: 0;
   font-size: clamp(1.45rem, 3vw, 1.9rem);
@@ -598,7 +724,7 @@ a {
   color: var(--color-muted);
 }
 
-/* Primary button: solid gold with white text; it darkens on hover so the
+/* Primary button: solid blue with white text; it darkens on hover so the
    pointer state is obvious. Every other button style builds on this one. */
 .button {
   display: inline-flex;
@@ -609,13 +735,13 @@ a {
   padding: 0 15px;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  background: var(--color-primary);
+  background: var(--accent-gradient);
   color: #ffffff;
   font-weight: 750;
 }
 
 .button:hover {
-  background: var(--color-primary-hover);
+  background: var(--accent-gradient-hover);
 }
 
 /* Quiet button: white with a hairline border, for anything that is not the
@@ -635,17 +761,32 @@ a {
   background: var(--color-danger);
 }
 
+.button--danger:hover {
+  background: #8f3836;
+}
+
 /* ==========================================================================
    8. Panels, stats & lists
    The dashboard's content blocks: white cards, the three summary numbers, the
    welcome panel, list rows, status pills, the empty state and a toolbar.
    ========================================================================== */
 
-/* A white card. clamp() picks a padding that grows with the window but never
-   goes below 17px or above 27px — one rule that works on phone and desktop. */
+/* A white card with a thin blue gradient accent along its top edge. clamp()
+   picks a padding that grows with the window but never goes below 17px or
+   above 27px — one rule that works on phone and desktop. */
 .content-card {
+  position: relative;
   padding: clamp(17px, 3vw, 27px);
   margin-bottom: 16px;
+}
+
+.content-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: var(--blue-line-gradient) left top / 100% 4px no-repeat;
+  pointer-events: none;
 }
 
 .content-card h2 {
@@ -666,7 +807,11 @@ a {
   padding: 17px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: linear-gradient(
+    160deg,
+    var(--color-surface) 0%,
+    color-mix(in srgb, var(--color-primary) 8%, var(--color-surface)) 100%
+  );
 }
 
 .stat-card span {
@@ -700,7 +845,7 @@ a {
   padding: 26px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, var(--color-surface) 0%, var(--color-surface-muted) 100%);
+  background: var(--welcome-gradient);
 }
 
 .welcome-panel h2 {
@@ -768,7 +913,7 @@ a {
 }
 
 .pill.blue {
-  background: #eaf0ff;
+  background: linear-gradient(135deg, #eaf0ff, #dbe8ff);
   color: #315fc8;
 }
 
@@ -829,7 +974,7 @@ a {
   resize: vertical;
 }
 
-/* While a field is in use its border turns brand gold and a soft ring appears
+/* While a field is in use its border turns brand blue and a soft ring appears
    around it. The ring is what tells keyboard users which field they are in. */
 .input:focus,
 .select:focus,
@@ -937,7 +1082,7 @@ a {
   color: #a0a6b1;
 }
 
-/* Today is marked with an inset gold outline rather than a fill, so the marker
+/* Today is marked with an inset blue outline rather than a fill, so the marker
    does not compete with the event chips sitting in the same cell. */
 .calendar-day.today {
   outline: 2px solid var(--color-primary);
@@ -958,8 +1103,8 @@ a {
   padding: 3px 5px;
   border: 0;
   border-radius: 4px;
-  background: #f4ecd4;
-  color: #242f40;
+  background: linear-gradient(135deg, #e3eefb, #d2e3f7);
+  color: #2c4058;
   font-family: inherit;
   text-align: left;
   text-overflow: ellipsis;
@@ -968,10 +1113,10 @@ a {
 }
 
 .event-chip:hover {
-  background: #ecdfba;
+  background: #c8dcf3;
 }
 
-/* A 6% wash of the brand gold whenever the pointer is over a day, so it is
+/* A 6% wash of the brand blue whenever the pointer is over a day, so it is
    obvious which cell the next click will land in. */
 .calendar-day:hover {
   background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface));
@@ -1033,8 +1178,8 @@ a {
   margin: 0 auto 12px;
   place-items: center;
   border-radius: 50%;
-  background: #f4ecd4;
-  color: #242f40;
+  background: #dce8f7;
+  color: #2f4a6b;
   font-size: 1.8rem;
   font-weight: 850;
 }
@@ -1238,7 +1383,7 @@ a {
    Tiny switches the page scripts and the responsive rules flip on and off.
    ========================================================================== */
 
-/* The hamburger button that opens the dashboard menu on small screens. Hidden
+/* The menu button that opens the dashboard menu on small screens. Hidden
    here; section 17 shows it again below 700px. */
 .mobile-menu {
   display: none;
@@ -1247,6 +1392,12 @@ a {
 /* !important beats every other display setting, so adding this class always
    hides an element — useful when a script needs certainty. */
 .hidden {
+  display: none !important;
+}
+
+/* The hidden attribute must win over display rules such as .field or .button,
+   otherwise a hidden field would still show on screen. */
+[hidden] {
   display: none !important;
 }
 
@@ -1277,6 +1428,26 @@ a {
   }
 }
 
+/* Below 1100px: the centered search gets a little narrower so the wordmark
+   and the right-hand buttons keep their room. */
+@media (max-width: 1100px) {
+  .app-topbar {
+    grid-template-columns: 1fr minmax(0, 400px) 1fr;
+  }
+}
+
+/* Below 900px: the search narrows again and the profile chip drops the name,
+   leaving just the avatar. */
+@media (max-width: 900px) {
+  .app-topbar {
+    grid-template-columns: 1fr minmax(0, 300px) 1fr;
+  }
+
+  .profile-chip #topUserName {
+    display: none;
+  }
+}
+
 /* Below 700px (phones and small tablets): everything becomes one column. The
    menu hides and only appears when the hamburger button adds .open, the search
    box moves to a second row, and multi-column blocks collapse to single ones. */
@@ -1287,18 +1458,24 @@ a {
   }
 
   .app-topbar {
+    display: flex;
     flex-wrap: wrap;
     padding: 10px;
   }
 
   .mobile-menu {
-    display: grid;
+    display: inline-flex;
   }
 
   .topbar-search {
     order: 4;
     width: 100%;
     max-width: none;
+  }
+
+  .notification-button {
+    padding: 0 9px;
+    font-size: 0.76rem;
   }
 
   .search-panel {
@@ -1325,7 +1502,7 @@ a {
   }
 
   .sidebar.open {
-    display: block;
+    display: flex;
   }
 
   .sidebar-nav {
@@ -1397,22 +1574,16 @@ a {
    The whole screen is one centered card: a small label, the wordmark, the card
    with the form, and a one-line note underneath. Colors that match a token
    from section 1 use the token, so these pages follow the brand the same way
-   the dashboard does; the handful of literal shades left here (placeholder
-   gray, link gold, the notice box's amber) are one-off values with no token of
-   their own.
+   the dashboard does; placeholder and hint text use one-off gray shades.
    ========================================================================== */
 
-/* Two background layers: a faint gold glow near the top-left corner, then a
-   light gray → off-white → gray wash across the page. Purely decorative; the
-   form works the same if you replace this with a flat color. */
+/* The page background comes from the body, so the same soft white and blue
+   gradient sits behind the card. */
 .auth-page {
   min-height: 100vh;
   display: grid;
   place-items: center;
   padding: 36px 18px;
-  background:
-    radial-gradient(circle at 12% 12%, rgba(204, 164, 59, 0.16), transparent 30%),
-    linear-gradient(135deg, var(--color-page) 0%, #f7f6f2 52%, var(--color-page) 100%);
 }
 
 .auth-shell {
@@ -1440,18 +1611,24 @@ a {
   letter-spacing: -0.055em;
 }
 
-.auth-brand span {
-  color: var(--color-primary-hover);
-}
-
 /* The white card holding the form. Its shadow is deeper than the dashboard's
    because it sits alone on an open background and has to look lifted. */
 .auth-card {
+  position: relative;
   padding: clamp(24px, 5vw, 38px);
   border: 1px solid rgba(36, 47, 64, 0.1);
   border-radius: 20px;
-  background: var(--color-surface);
+  background: var(--surface-gradient);
   box-shadow: 0 22px 65px rgba(36, 47, 64, 0.13);
+}
+
+.auth-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--blue-line-gradient) left top / 100% 5px no-repeat;
+  pointer-events: none;
 }
 
 .auth-card h1 {
@@ -1480,7 +1657,7 @@ a {
 }
 
 .form-field label {
-  color: #363636;
+  color: var(--color-text);
   font-size: 0.83rem;
   font-weight: 750;
 }
@@ -1503,7 +1680,7 @@ a {
 
 .form-field input:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(204, 164, 59, 0.17);
+  box-shadow: 0 0 0 3px rgba(61, 110, 168, 0.18);
 }
 
 .button--full {
@@ -1513,13 +1690,13 @@ a {
 }
 
 .auth-card .button {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  color: var(--color-text);
+  border-color: transparent;
+  background: var(--accent-gradient);
+  color: #ffffff;
 }
 
 .auth-card .button:hover {
-  background: var(--color-primary-hover);
+  background: var(--accent-gradient-hover);
 }
 
 .auth-footer {
@@ -1530,7 +1707,7 @@ a {
 }
 
 .auth-footer a {
-  color: #8e7020;
+  color: var(--color-link);
   font-weight: 800;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -1554,10 +1731,10 @@ a {
   display: none;
   margin: 0 0 15px;
   padding: 10px 12px;
-  border: 1px solid #e6d6a5;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 35%, var(--color-surface));
   border-radius: 8px;
-  background: #fbf6e8;
-  color: #665018;
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));
+  color: var(--color-text);
   font-size: 0.82rem;
 }
 
@@ -1588,7 +1765,7 @@ a {
 }
 
 .auth-links a {
-  color: #8e7020;
+  color: var(--color-link);
   font-size: 0.82rem;
   font-weight: 750;
 }
@@ -1621,7 +1798,11 @@ a {
   padding: 18px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface-muted);
+  background: linear-gradient(
+    135deg,
+    var(--color-surface-muted),
+    color-mix(in srgb, var(--color-primary) 10%, var(--color-surface))
+  );
 }
 
 .group-banner h2 {
@@ -1633,7 +1814,7 @@ a {
 }
 
 /* A role label: "Group admin" or "Worker". The admin version borrows the
-   brand gold so the person in charge stands out at a glance. */
+   brand blue so the person in charge stands out at a glance. */
 .role-pill {
   display: inline-flex;
   align-items: center;
@@ -1805,7 +1986,7 @@ a {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-/* Role labels on the Users page. Admin borrows the gold accent, manager a
+/* Role labels on the Users page. Admin borrows the blue accent, manager a
    cooler tint, and member stays quiet. */
 .role-pill.is-account-admin {
   border-color: var(--color-primary);
@@ -1940,5 +2121,86 @@ a {
 @media (max-width: 420px) {
   .stats-grid.is-four-up {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   21. Coworker status, event audience and group messages
+   Small additions for the member position/status rows, the event visibility
+   picker in the modal, and the dedicated Group messages page.
+   ========================================================================== */
+
+/* Position and status labels at the end of a coworker row. */
+.member-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.status-pill.is-member-available {
+  border-color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 16%, var(--color-surface));
+}
+
+.status-pill.is-member-busy {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 18%, var(--color-surface));
+}
+
+.status-pill.is-member-away {
+  border-color: var(--color-border);
+  background: var(--color-surface-muted);
+  color: var(--color-muted);
+}
+
+/* The small form where a member sets their own position and status. */
+.status-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 180px) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+/* The list of people an admin can pick for a specific event. */
+.check-list {
+  display: grid;
+  gap: 8px;
+  max-height: 190px;
+  overflow-y: auto;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+}
+
+.check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+
+.check-row input {
+  margin-top: 3px;
+  accent-color: var(--color-primary);
+}
+
+.check-row span {
+  min-width: 0;
+}
+
+.check-row small {
+  display: block;
+}
+
+@media (max-width: 760px) {
+  .status-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .member-tags {
+    justify-content: flex-start;
   }
 }

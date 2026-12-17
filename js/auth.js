@@ -173,7 +173,7 @@ if (registerForm) {
       showMessage("Your account is ready. Taking you to your workspace...");
 
       window.setTimeout(() => {
-        window.location.href = "index.html";
+        window.location.href = "../index.html";
       }, 650);
     } catch (error) {
       showMessage(error.message || "We couldn't create your account. Please try again.");
@@ -215,7 +215,7 @@ if (loginForm) {
       showMessage("You're signed in. Opening your workspace...");
 
       window.setTimeout(() => {
-        window.location.href = "index.html";
+        window.location.href = "../index.html";
       }, 500);
     } catch (error) {
       showMessage(error.message || "We couldn't sign you in. Please try again.");

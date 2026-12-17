@@ -1,55 +1,21 @@
 /* ==========================================================================
    COVA — global stylesheet
 
-   WHAT THIS FILE IS, IN PLAIN ENGLISH
-   Every screen in this prototype gets its appearance from this one file. It
-   holds no data and no logic: the browser reads it from top to bottom and
-   uses it to decide what color a button is, how much space sits around a
-   heading, how round a corner looks, where things sit on the page, and how
-   the layout rearranges itself on a phone. There is no build step, no
-   framework and nothing to install — this text is what the browser runs.
+   All colors, spacing and layout for the sign-in pages and the dashboard.
+   No build step. The browser reads this file from top to bottom, and later
+   rules win when two rules disagree.
 
-   A "rule" is a selector (who it applies to — .button means the element
-   carrying class="button") followed by property: value pairs (what to do).
-   When two rules disagree, the one further down this file wins, so the order
-   of the sections below matters more than it looks.
-
-   HOW TO CHANGE THINGS
-   - Colors, fonts, corner roundness and shadows: section 1. Editing a value
-     there restyles every screen that uses it.
-   - Dark mode: section 2. Only the values change; no rules are duplicated.
-   - One element that looks wrong: find its class name in the HTML, then
-     search this file for that class.
-   - Wide versus narrow screens: section 17. Those blocks only apply below
-     the widths named in their headings, so the desktop layout is untouched.
-   - Sections 5 to 16 style the dashboard page (index.html). That page is not
-     present in this copy of the project, which is why so many rules look
-     unused; the two pages here (sign in and create account) rely on
-     section 18 alone.
-
-   CONTENTS
-   1.  Design tokens
-   2.  Dark theme
-   3.  Base / reset
-   4.  Utilities
-   5.  App shell & topbar
-   6.  Sidebar
-   7.  Page header & buttons
-   8.  Panels, stats & lists
-   9.  Forms
-   10. Calendar
-   11. Resources
-   12. Profile & settings
-   13. Messages
-   14. Utility rail
-   15. Modal & toast
-   16. Visibility helpers
-   17. Responsive
-   18. Auth pages
-   19. Work group
-
-   Light theme colors: charcoal #33373d · blue #3d6ea8
-   White #ffffff · soft blue-gray #edf2f8
+   Quick map
+   - Design tokens and dark theme
+   - Base, utilities, app shell, topbar and sidebar
+   - Page headers, buttons, panels, stats, lists and forms
+   - Calendar, profile, settings and messages
+   - Modal, toast and visibility helpers
+   - Responsive rules and auth pages
+   - Work group
+   - Account roles, requests and users
+   - Coworker status, event audience and group messages
+   - Event colors, today banner, titles and help reports
    ========================================================================== */
 
 /* ==========================================================================
@@ -1123,36 +1089,6 @@ a {
 }
 
 /* ==========================================================================
-   11. Resources
-   The resources screen: a two-up grid of cards linking to documents, tools and
-   anything else the team keeps to hand.
-   ========================================================================== */
-
-.resource-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 13px;
-}
-
-.resource-card {
-  padding: 17px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-}
-
-.resource-card h3 {
-  margin: 8px 0 5px;
-  font-size: 1rem;
-}
-
-.resource-card p {
-  margin: 0 0 13px;
-  color: var(--color-muted);
-  font-size: 0.85rem;
-}
-
-/* ==========================================================================
    12. Profile & settings
    The account screen: a narrow avatar column beside the form fields, followed
    by rows of on/off preference switches.
@@ -1243,45 +1179,6 @@ a {
 .message-person.active,
 .message-person:hover {
   background: var(--color-surface-muted);
-}
-
-/* ==========================================================================
-   14. Utility rail
-   The narrow strip of round icon buttons down the right-hand side of the
-   dashboard: quick access to tools without leaving the current page.
-   ========================================================================== */
-
-.utility-rail {
-  display: grid;
-  justify-items: center;
-  gap: 9px;
-  padding: 10px 5px;
-  position: sticky;
-  top: 18px;
-}
-
-/* A round outlined icon button. The rail's own copy is a touch smaller than
-   the same button used elsewhere, hence the rule at the end of this section. */
-.icon-button {
-  display: grid;
-  width: 38px;
-  height: 38px;
-  place-items: center;
-  border: 1px solid var(--color-border);
-  border-radius: 50%;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: 1rem;
-}
-
-.icon-button:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-}
-
-.utility-rail .icon-button {
-  width: 35px;
-  height: 35px;
 }
 
 /* ==========================================================================
@@ -1408,8 +1305,8 @@ a {
    never sees these rules: they are additions, not replacements.
    ========================================================================== */
 
-/* Below 1000px (small laptops, tablets held sideways): the icon rail is
-   dropped and the menu gets narrower, leaving two columns. */
+/* Below 1000px (small laptops, tablets held sideways): the menu gets
+   narrower, leaving two columns. */
 @media (max-width: 1000px) {
   :root {
     --sidebar-width: 195px;
@@ -1417,10 +1314,6 @@ a {
 
   .app-layout {
     grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-  }
-
-  .utility-rail {
-    display: none;
   }
 
   .grid-two {
@@ -1547,8 +1440,7 @@ a {
   }
 }
 
-/* Below 420px (the narrowest phones): one stat per row, one resource per row,
-   and full-width buttons that are easy to hit with a thumb. */
+/* Below 420px (the narrowest phones): one stat per row and full-width buttons. */
 @media (max-width: 420px) {
   .stats-grid {
     grid-template-columns: 1fr;
@@ -1558,10 +1450,6 @@ a {
     grid-column: auto;
   }
 
-  .resource-grid {
-    grid-template-columns: 1fr;
-  }
-
   .page-heading .button {
     width: 100%;
   }
@@ -1569,7 +1457,7 @@ a {
 
 /* ==========================================================================
    18. Auth pages
-   Shared by 01-get-started.html and 02-register.html.
+   Shared by sign-in/index.html and register/index.html.
 
    The whole screen is one centered card: a small label, the wordmark, the card
    with the form, and a one-line note underneath. Colors that match a token
@@ -2203,4 +2091,183 @@ a {
   .member-tags {
     justify-content: flex-start;
   }
+}
+
+/* ==========================================================================
+   22. Event colors, today notices, titles and help reports
+   Small additions for the event color picker, the "event today" banner,
+   workspace titles on the Users page and the Help report form.
+   ========================================================================== */
+
+/* One color token per event color. Any element with one of these classes can
+   read the color through var(--event-tone). */
+.is-color-blue {
+  --event-tone: #2563eb;
+}
+
+.is-color-green {
+  --event-tone: #15803d;
+}
+
+.is-color-purple {
+  --event-tone: #7c3aed;
+}
+
+.is-color-orange {
+  --event-tone: #c2410c;
+}
+
+.is-color-pink {
+  --event-tone: #be185d;
+}
+
+/* Calendar chips and event date pills take the color of their event, so the
+   purpose of each event is easy to see at a glance. */
+.event-chip {
+  border-left: 3px solid var(--event-tone, #2563eb);
+  background: color-mix(in srgb, var(--event-tone, #2563eb) 16%, var(--color-surface));
+  color: var(--color-text);
+}
+
+.event-chip:hover {
+  background: color-mix(in srgb, var(--event-tone, #2563eb) 28%, var(--color-surface));
+}
+
+.pill.event-pill {
+  background: color-mix(in srgb, var(--event-tone, #2563eb) 16%, var(--color-surface));
+  color: color-mix(in srgb, var(--event-tone, #2563eb) 78%, var(--color-text));
+}
+
+/* The color choices inside the event popup. */
+.color-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.color-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.color-option:has(input:checked) {
+  border-color: var(--event-tone);
+  background: color-mix(in srgb, var(--event-tone) 14%, var(--color-surface));
+}
+
+.color-option input {
+  margin: 0;
+  accent-color: var(--event-tone);
+}
+
+.color-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--event-tone);
+}
+
+/* The banner that says "You have events today", and the note shown after a
+   Help report has been sent. */
+.today-banner,
+.success-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 40%, var(--color-border));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));
+}
+
+.today-banner strong,
+.success-banner strong {
+  display: block;
+}
+
+.today-banner p,
+.success-banner p {
+  margin: 3px 0 0;
+}
+
+/* today banner meeting labels (same colors as the calendar chips) */
+.today-event-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.today-event {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-left: 3px solid var(--event-tone, #2563eb);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--event-tone, #2563eb) 16%, var(--color-surface));
+  color: var(--color-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.today-event-time {
+  color: color-mix(in srgb, var(--event-tone, #2563eb) 78%, var(--color-text));
+  font-weight: 800;
+}
+
+.success-banner {
+  display: block;
+  border-color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 12%, var(--color-surface));
+}
+
+/* Role and title blocks on the Profile card. */
+.profile-meta {
+  margin-top: 12px;
+}
+
+.profile-meta > p {
+  margin: 4px 0 0;
+}
+
+/* Title field in the admin team list. */
+.title-edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 340px;
+  margin-top: 6px;
+}
+
+.title-edit .input {
+  flex: 1 1 140px;
+  min-height: 36px;
+  padding: 6px 9px;
+}
+
+.title-edit .button {
+  min-height: 36px;
+  padding: 6px 12px;
+}
+
+/* Read-only value on the Profile form. */
+.readonly-value {
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  font-weight: 700;
 }

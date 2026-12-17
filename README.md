@@ -21,18 +21,16 @@ staying readable for someone learning web development.
   notification bell and sidebar badge.
 - **Co-workers.** Create a work group, invite people with a link, approve or
   reject join requests, and use a shared calendar and message thread.
-- **Resources.** Guides and documents with text search, category filtering and
-  sorting. Any role can send a resource request from here.
 - **Requests.** Ask for a resource, then follow it through four statuses:
   **Pending → Approved / Rejected**, and **Approved → Complete**. Members see
   their own requests; managers and admins can view the whole team and move
   requests forward.
-- **Users (admin only).** Invite people, change their role, remove them, and
-  read a short explanation of what each role can do.
+- **Users (admin only).** Invite people, change their role, give each person a
+  workspace title, remove them, and read a short explanation of each role.
 - **Saved items, Messages, Profile, Settings and Help.** Personal tools,
-  appearance settings, a reset button and a searchable FAQ.
-- **Global search.** Searches pages, events, resources, updates, requests, team
-  members and help answers from the top bar.
+  appearance settings, a reset button, a short FAQ and a report form.
+- **Global search.** Searches pages, events, updates, requests, saved items,
+  team members, messages and help answers from the top bar.
 
 ## Roles and permissions
 
@@ -65,7 +63,7 @@ Browsers only allow the account screens to hash passwords on a secure context
 python3 -m http.server 8000
 ```
 
-Then open <http://localhost:8000/01-get-started.html>.
+Then open <http://localhost:8000/sign-in/index.html>.
 
 Any equivalent server works, for example:
 
@@ -75,17 +73,17 @@ npx serve .
 
 ### Option 2 — open the files directly
 
-Double-click `01-get-started.html` or open it with `file://`. The dashboard
+Double-click `sign-in/index.html` or open it with `file://`. The dashboard
 works, but creating an account may fail because `crypto.subtle` is unavailable
 on `file://` in some browsers. If you see the "Secure browser features are
 unavailable" message, use Option 1.
 
 ### First run
 
-1. Open `01-get-started.html`.
+1. Open `sign-in/index.html`.
 2. Choose **Create an account** and fill in the form (password: 8+ characters).
 3. You land on the dashboard as an **Admin** with seeded demo data: a team,
-   four sample requests covering every status, events, resources and updates.
+   four sample requests covering every status, events and updates.
 4. To start over, use **Settings → Reset demo data** or clear this site's
    storage in your browser's developer tools.
 
@@ -109,22 +107,46 @@ There is no seeded login. The account is whatever you create on that device.
 
 ```text
 .
-├── 01-get-started.html   Sign-in page
-├── 02-register.html      Create-account page
-├── 03-home.html          Redirect stub → index.html
-├── 04-home-detail.html   Redirect stub → index.html
-├── index.html            Dashboard shell: top bar, sidebar, page container
-├── global.css            All styles, in 20 numbered sections
-├── auth.js               Account creation, sign-in, password hashing
-├── app.js                Dashboard state, rendering and page actions
-├── workgroup.js          Work groups: invites, members, chat, shared calendar
-└── README.md             This file
+├── index.html                Dashboard page (top bar, sidebar, page area)
+├── sign-in/
+│   └── index.html            Sign-in page
+├── register/
+│   └── index.html            Create-account page
+├── css/
+│   └── global.css            All styles
+├── js/
+│   ├── app.js                Start-up calls (load this file last)
+│   ├── data.js               Saved data, starter data, load and save
+│   ├── helpers.js            Small shared tools (toasts, dates, safe text)
+│   ├── events.js             Event colors, clean-up and today banner
+│   ├── components.js         Small HTML builders
+│   ├── team.js               Roles, team, titles and requests
+│   ├── search.js             Top bar search and results page
+│   ├── router.js             renderPage() page switching
+│   ├── page-buttons.js       Button and form handlers for page content
+│   ├── topbar.js             Theme, sidebar and top bar controls
+│   ├── workgroup.js          Work groups: invites, members, chat, calendar
+│   ├── auth.js               Account creation, sign-in, password hashing
+│   ├── supabase-config.js    Supabase URL and public key
+│   └── pages/                One file per page
+│       ├── page-overview.js
+│       ├── page-calendar.js
+│       ├── page-updates.js
+│       ├── page-requests.js
+│       ├── page-users.js
+│       ├── page-saved.js
+│       ├── page-profile.js
+│       ├── page-settings.js
+│       ├── page-messages.js
+│       └── page-help.js
+├── Images/                   Old sample images
+└── README.md                 This file
 ```
 
-`index.html` provides the frame (top bar, sidebar, `#pageContent`, modal and
-toast). `app.js` replaces only the inside of `#pageContent` when you change
-pages, so the shell stays put. `workgroup.js` is loaded first because the
-Co-workers page builds on the helpers in `app.js`.
+The root `index.html` provides the dashboard frame (top bar, sidebar,
+`#pageContent`, modal and toast). Scripts load in order: shared data and
+helpers first, then one file per page in `js/pages/`, then the router and
+fixed controls. `js/app.js` runs last and starts the dashboard.
 
 ## How data is stored
 

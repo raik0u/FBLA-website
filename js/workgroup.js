@@ -567,13 +567,14 @@ function renderGroupCalendarList(group) {
   for (let i = 0; i < rows.length; i++) {
     const event = rows[i].event;
     const time = event.time || "All day";
+    const colorKey = eventColorKey(event);
 
     html += `
       <div class="list-row">
-        <span class="pill blue">${escapeHtml(formatShortDate(event.date))}</span>
+        <span class="pill event-pill is-color-${colorKey}">${escapeHtml(formatShortDate(event.date))}</span>
         <div class="list-row-main">
           <strong>${escapeHtml(event.title)}</strong>
-          <small>${escapeHtml(time)} · ${escapeHtml(rows[i].owner)}</small>
+          <small>${escapeHtml(EVENT_COLORS[colorKey].label)} · ${escapeHtml(time)} · ${escapeHtml(rows[i].owner)}</small>
         </div>
       </div>
     `;
@@ -1174,7 +1175,7 @@ document.addEventListener("click", function (event) {
   }
 });
 
-/* Invite links are handled after every script (including app.js) has started,
+/* Invite links are handled after every script has started,
    so the dashboard is already on screen when the join popup opens. The badge
    is filled at the same moment, before the Co-workers page is first opened. */
 window.addEventListener("load", function () {
